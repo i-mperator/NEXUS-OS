@@ -13,8 +13,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  standalone:
+    name: Guest compiler and Home tools (no SDK)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compile the guest compiler and independent user programs
+        shell: bash
+        run: |
+          make -j1 build/os/{nexc,flock,stress,ticker,fault}.elf
+          test ! -e build/sdk
+          bash -n nexus
+          python3 -m compileall -q tests tools lab
+          python3 tests/serial_reader.py
+      - name: Pack, inspect and unpack a disposable Home volume
+        shell: bash
+        run: |
+          work=$(mktemp -d)
+          mkdir "$work/input"
+          cp examples/pulse.nex examples/haven.nex "$work/input/"
+          python3 tools/home.py pack "$work/input" "$work/home.img"
+          python3 tools/home.py list "$work/home.img"
+          python3 tools/home.py unpack "$work/home.img" "$work/output"
+          diff -r "$work/input" "$work/output"
+      - name: Explain the private verification scope
+        if: github.event.repository.private
+        run: |
+          echo "Private checkout. SDK integration, full images, QEMU and browser checks run locally. See docs/development.md." >> "$GITHUB_STEP_SUMMARY"
+
   system:
-    name: Images, guest and offline kits
+    name: Images, guest and offline kits (requires public NEX)
+    if: github.event.repository.private == false
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     defaults:
@@ -42,13 +74,12 @@ jobs:
         with:
           repository: i-mperator/NEX
           ref: ${{ env.NEX_REVISION }}
-          token: ${{ github.event.repository.private && secrets.NEX_READ_TOKEN || github.token }}
           path: nex
           persist-credentials: false
       - name: Explain cross-repository access requirements
         if: failure() && steps.nex_checkout.outcome == 'failure'
         run: |
-          echo "::error::Check that the pinned NEX commit is available. If both repositories are private, configure NEX_READ_TOKEN for read-only access to NEX. See docs/development.md."
+          echo "::error::Check that the pinned NEX commit is publicly accessible. See docs/development.md."
       - name: Confirm the exact NEX checkout
         shell: bash
         run: |
