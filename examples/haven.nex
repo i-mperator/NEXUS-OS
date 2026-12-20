@@ -1,0 +1,83 @@
+// Свет в окне. Открытка «Домой». 32 на 24, четыре фазы волны.
+// В каждой строке «@» означает 0, «A» означает 1, «O» означает 15.
+const File:u32=16384;
+const Scene:u32=File+72;
+const Lights:u32=Scene+3072;
+
+fn harbor(p:buf)->u32 {
+    let q:u32=put(p,File,"NXA1\x20\x18\x04\0");
+    q=put(p,q,"\x20\x0F\x08\x00\x35\x1B\x10\x00\x59\x33\x21\x00\x6E\x40\x43\x00\x80\x53\x78\x00\x79\x64\xB9\x00\x78\x85\xF4\x00\x61\xA7\xFF\x00\x88\xDA\xFF\x00\xB7\xF1\xFF\x00\xEC\xFE\xFF\x00\xE4\xF4\xAE\x00\xC0\xD4\x63\x00\xA7\x94\x39\x00\x77\x56\x29\x00\x4C\x2B\x12\x00");
+    q=put(p,q,"@@@@D@@@@C@@@@@@@@@@@@@@@@@@@@@@");
+    q=put(p,q,"ACAACHAAAAAAAAAACAAKADAAAAAAAAAA");
+    q=put(p,q,"AAKAAAAGHIIIHAAAAAAAAACAAAAAADAC");
+    q=put(p,q,"BBBBBBGIIJJJIIBBBBBBBBBBBBBCBBBB");
+    q=put(p,q,"BBCBBHJJJJJIIIIBCGGGBBBKBDBCBBHB");
+    q=put(p,q,"CCCCGGGHHHHHIIHBCBHHCCCC@CCCCCCC");
+    q=put(p,q,"CDCCIIIIHHGGGHHFIJHCCDCCA@ACCKCC");
+    q=put(p,q,"CCCCFGGFFFFEFDEIJICCCCCA@@@ACCCC");
+    q=put(p,q,"CCGGEEEEDEIIJJIADDDCDBA@@@@@ADCB");
+    q=put(p,q,"CIDDFDDIJIJIAABCEEEDDE@KIIK@ADDA");
+    q=put(p,q,"IGCDIIJIABBCBCDDFDEEECA@@@@@AD@@");
+    q=put(p,q,"HGGIIGCDDCCCCBEEEEEFEDBHIHAEED@@");
+    q=put(p,q,"BCEEDDDCCBBBAGEEEFEEFCBFEFAEDE@@");
+    q=put(p,q,"ABBBCFFEEEEFHHHHEEEEDBDIHIAEDA@@");
+    q=put(p,q,"@AAABCCCFGHHGGCCCBCCCBHFEEDA@@@@");
+    q=put(p,q,"NNBNNNNNDEGHIHFEEDNCOAIIHDAAA@@@");
+    q=put(p,q,"OBBOBBBBCDFGGFEDDBOBBAGIADA@A@@@");
+    q=put(p,q,"AOOOBCCCBDDGEGFDBBOBAAHG@A@AA@@@");
+    q=put(p,q,"AOAOOBBOCCDFEGGFBCOBAA@A@AB@@@@@");
+    q=put(p,q,"AAAABOBBAOCEFDDCBOA@@@A@@O@@A@@@");
+    q=put(p,q,"@@AABAAAAABDGFCDCABCNOBB@@@@@B@A");
+    q=put(p,q,"@@@@AAOOBCCCFFFEDBOABA@ABNCA@@@@");
+    q=put(p,q,"@@@@@@AA@BBCECCBCBOOOOA@AAAAA@@@");
+    q=put(p,q,"@@@@@@@@A@BCDDCCCBOA@@@AAAAA@@@@");
+    for i in 0..3072 {write(p,Scene+i,read(p,Scene+i%768)&15);}
+    // У маяка поворачивается луч. Четыре строки по восемь огней.
+    q=put(p,Lights,"DBKIIIKLKKJJJJLDKLJIJIBEDBKIIK@D");
+    for f in 0..4 {
+        let a:u32=Scene+768*f;
+        // Персеида, звёзды и маяк.
+        write(p,a+28+31*f,4);
+        write(p,a+59+31*f,8);
+        write(p,a+90+31*f,10);
+        write(p,a+66,(0xb689>>(4*f))&15);
+        write(p,a+51,(0x7a73>>(4*f))&15);
+        write(p,a+221,(0x453b>>(4*f))&15);
+        for i in 0..8 {write(p,a+309+i,read(p,Lights+8*f+i)&15);}
+        // Отражения на воде.
+        write(p,a+484+f,13);
+        write(p,a+487+f,7);
+        write(p,a+522+f,8);
+        write(p,a+555+f,9);
+        write(p,a+587-f,6);
+        write(p,a+621-f,8);
+        write(p,a+653+f,6);
+        write(p,a+687-f,7);
+        write(p,a+720-f,5);
+        write(p,a+579+f,14);
+        write(p,a+646+f,15);
+    }
+    return q;
+}
+
+fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
+    if read(p,15360)==0 {
+        let made:u32=harbor(p);
+        let palette:bool=inks(p,File+8);
+        let file:bool=offer(p,File,3144);
+        write(p,15360,1);
+        write(p,15361,20);
+    }
+    let quiet:u32=read(p,15361);
+    if music!=0 {quiet=0;} else if quiet<20 {quiet=quiet+1;}
+    write(p,15361,quiet);
+    let phase:u32=music>>26;
+    if quiet==20 {phase=t/7%4;}
+    for y in 0..24 {
+        let row:u32=16+y*640;
+        let src:u32=Scene+768*phase+y*32;
+        for x in 0..32 {fill(p,row+4*x,4,read(p,src+x));}
+        for i in 1..4 {copy(p,row+i*160,p,row,128);}
+    }
+    return 0;
+}

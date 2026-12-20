@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem in NEXUS OS.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For sensitive reports use [the security policy](https://github.com/i-mperator/NEXUS-OS/blob/main/SECURITY.md).
+        Do not include private data, credentials, Home images or recordings.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Area
+      options:
+        - Boot or launcher
+        - Kernel or storage
+        - Desktop or input
+        - Guest NEX compiler
+        - Graphics or sound
+        - SDK integration
+        - Portable kit or offline editor
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: OS revision and NEX manifest digest
+      description: Include the exact version or commit when available.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: List the host OS, QEMU version, guest RAM and launcher flags. Mention whether a fresh demo session reproduces the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Minimal reproduction
+      description: Give the commands or input sequence using a temporary Home volume.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include only the relevant part of any diagnostic and redact personal paths.
+    validations:
+      required: true

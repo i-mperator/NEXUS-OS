@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a change to NEXUS OS with a concrete use case.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the current behavior and the limitation you encountered.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Give a short interaction, guest program, command sequence or format example.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and testing
+      description: Consider existing Home volumes, programs, SDK versions and the guest ABI. How could we verify the change?

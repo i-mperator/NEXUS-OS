@@ -1,0 +1,96 @@
+// Пульс. Восемь голосов синтезатора рисуют свет над озером.
+const Water:u32=63;
+const MoonX:u32=57;
+const MoonY:u32=34;
+
+fn square(x:u32)->u32 {return x*x;}
+fn wave(x:u32)->u32 {
+    x=x%64;
+    if x>=32 {return 63-x;}
+    return x;
+}
+
+fn update(p:buf,keys:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
+    if (keys&16)!=0 {write(p,10,read(p,10)^1);}
+    if (keys&64)!=0 {write(p,10,0);}
+    let total:u32=0;
+    for i in 0..8 {
+        let v:u32=((music>>(i*3))&7)*4;
+        let old:u32=read(p,i);
+        if old>1 && old>v {v=old-2;}
+        write(p,i,v);
+        total=total+v;
+    }
+    write(p,8,total);
+    write(p,9,music>>24);
+    for x in 0..160 {
+        let rough:u32=((x*177)^(x*117))%4;
+        let far:u32=48+wave(x+17)/4+wave(x*3+9)/5+rough;
+        let near:u32=50+wave(x+34)/3+wave(x*2+18)/8+rough;
+        let left:u32=65;
+        if x<46 {left=40+x/2+rough;}
+        if x>111 {left=62-(x-111)/2+rough;}
+        write(p,20+x,far);
+        write(p,180+x,near);
+        write(p,340+x,left);
+    }
+    return 0;
+}
+
+fn disc(p:buf,x:u32,y:u32,t:u32)->u32 {
+    let a:u32=x-MoonX;
+    let b:u32=y-MoonY;
+    let d:u32=a*a+b*b;
+    let w:u32=b*4+a;
+    let ring:u32=a*a+w*w;
+    let n:u32=((x*17+y*31)^(x*y*259))%11;
+    let energy:u32=read(p,8)/3;
+    if ring>780 && ring<1740 && (d>289 || w<60) {
+        let index:u32=(ring-780)/120;
+        let level:u32=read(p,index);
+        if ring%120<23 {return 23+level;}
+        if level>5 {return 185+level*2+n;}
+        return 36+(1750-ring)/24+n;
+    }
+    if d<240 {
+        if square(a+3)+square(b+4)>300 {return 158+(d-120)/5+energy;}
+        return 1+y/8+n/5;
+    }
+    if d<281 {return 248-(d-240)/2;}
+    if d<739 {
+        let glow:u32=130+square(740-d)/2550;
+        if glow+energy>251 {return 254;}
+        return glow+energy+n/3;
+    }
+    let spark:u32=((x*573+y*793)^(x*y*179))%199;
+    if spark<3 {return 47+wave(t/2+x*y)*2;}
+    let v:u32=4+y/3+n/5;
+    if y>36 {v=v+(y-36);}
+    if read(p,10)==1 {return v;}
+    let q:u32=wave(x+t/6)+wave(2*x+t/5)/3;
+    if y>=7+q/2 && y<=14+q/2 {
+        return v+wave(4*(y-7-q/2))/3+wave(t/2+x*2)/4;
+    }
+    return v;
+}
+
+fn shore(p:buf,x:u32,y:u32,t:u32)->u32 {
+    if y>=read(p,340+x) {return 4;}
+    if y>=read(p,180+x) {return 12+(x^y)%4;}
+    if y>=read(p,20+x) {return 25+(x^y)%5;}
+    return disc(p,x,y,t);
+}
+
+fn paint(p:buf,x:u32,y:u32,t:u32)->u32 {
+    if y<Water {return shore(p,x,y,t);}
+    let noise:u32=((x/4*23+y*143)^(y*57+t/2+x/9))%18;
+    let dx:u32=x-MoonX+noise/3-3;
+    if x>5 && x<154 {x=MoonX+dx;}
+    if y==Water {return 20+noise;}
+    if y>87 && (x+y<122 || x>218-y) {return 2;}
+    if dx*dx<(y-50)*noise/2 && noise>5 {return 171+noise*3+read(p,8)/7;}
+    let c:u32=shore(p,x,Water*2-y+noise/7,t);
+    if c>=145 && noise>6 {return 141+noise*3;}
+    if noise<4 {return 19+noise*2;}
+    return 5+c%128/2+noise/3;
+}

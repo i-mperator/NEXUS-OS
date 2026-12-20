@@ -1,0 +1,42 @@
+// Ответ арфе. Младший байт — струна слева направо, следующий — режим.
+// Ноты от младшего бита к старшему: ми ре си ля соль ми ре соль.
+fn fifth(n:u32)->u32 {
+    if n==0 {return 64;}
+    if n==1 || n==7 {return 8;}
+    if n==2 {return 4;}
+    if n==3 {return 2;}
+    if n==4 {return 1;}
+    if n==5 {return 32;}
+    return 16;
+}
+
+fn chord(n:u32,mode:u32,last:u32)->u32 {
+    let a:u32=128>>n;
+    if mode==0 {return a;}
+    let both:u32=a|fifth(n);
+    if mode==1 {return both;}
+    // Сохраняем общую ноту при движении по аккорду.
+    let color:u32=4;
+    if n==1 {color=1;}
+    if n==2 || n==4 || n==5 {color=16;}
+    if n==7 {color=64;}
+    if last<8 && last!=n {
+        let hold:u32=128>>last;
+        if (both&hold)==0 && (hold&0x94)!=0 {color=hold;}
+    }
+    return both|color;
+}
+
+fn harmony(seed:u32)->u32 {
+    let last:u32=8;
+    let count:u32=0;
+    while true {
+        let request:u32=recv_or(0xffffffff);
+        if request==0xffffffff {break;}
+        let n:u32=request&7;
+        if !send(chord(n,(request>>8)%3,last)) {break;}
+        last=n;
+        count=count+1;
+    }
+    return count;
+}

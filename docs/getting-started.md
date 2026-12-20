@@ -1,0 +1,65 @@
+# Build and launch NEXUS OS
+
+The supported development target is a Linux x86-64 host and a QEMU x86-64 guest under TCG. The source checkout builds a freestanding kernel and native guest applications. The prebuilt kit can boot without the development toolchain.
+
+If cloning with Git, use Git 2.30 or later for this [SHA-256 repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-sha-256-repositories). From the repository directory, `git rev-parse --show-object-format` reports the local object format. An extracted source archive also works.
+
+## Source prerequisites
+
+Use Node.js 24, Python 3.10 or later, Bash, GNU Make 4.3 or later, GCC and G++ with C11 and C++17 support, GNU binutils, QEMU x86 and SeaBIOS. The Makefiles use grouped targets. The bundled atlas is sufficient for ordinary builds.
+
+On Ubuntu 24.04, install Node.js 24 first using your usual Node distribution. Check `node --version`. For a graphical desktop install the QEMU display package too.
+
+```sh
+sudo apt-get update
+sudo apt-get install -y build-essential binutils python3 qemu-system-x86 seabios qemu-system-gui
+node --version
+make --version
+qemu-system-x86_64 --version
+```
+
+The regular build uses Node built-ins and the Python standard library. Browser tests and regenerating the font atlas have additional requirements listed in the [developer guide](development.md).
+
+## Locate NEX
+
+Keep a matching [NEX checkout](https://github.com/i-mperator/NEX) in `../nex` or supply the root of an extracted SDK. In a NEX checkout `make -j1 sdk` generates `build/nex-sdk.zip`. The archive contains a `nex-sdk` directory. The correct root contains `sdk.json`, `nexc` and `nexlib/`.
+
+From this OS checkout run
+
+```sh
+export NEX_ROOT=../nex
+make -j1 verify-sdk
+make -j1 os
+```
+
+Set `NEX_ROOT` to an absolute path when building from another location. A path containing spaces is supported through this environment variable. The build performs no automatic download. If verification fails, compare `sha256sum "$NEX_ROOT/sdk.json"` with [nex.lock](../nex.lock) and obtain the matching SDK. Do not repin the project simply to bypass a mismatch.
+
+## Boot and shut down
+
+```sh
+./nexus --demo --serial --silent
+```
+
+Wait for the guest prompt. Enter `help`, `build fib.nex 10` and `run fib.elf 12` separately. The two results are 55 and 144. Enter `off` when finished. To use the graphical desktop, run `./nexus --demo --silent`. Remove `--silent` to try the audio backend.
+
+`--demo` keeps guest writes temporary. `./nexus` without this flag creates a persistent user volume in `local/` if one does not exist. You can select an existing image with `--home second.img` or set guest memory with `--ram 32`. The default is 64 MiB. More details are in the [desktop guide](OS.md).
+
+## Build products
+
+| Command | Output |
+|---|---|
+| `make -j1 os` | `build/os.img`, kernel ELF and guest applications |
+| `make -j1 echo` | ECHO boot images, Studio and sample outputs |
+| `make -j1 vitrazh` | Offline editor, postcard, drawing and GIF outputs |
+| `make -j1 all` | OS, ECHO and Vitrazh |
+| `make -j1 os-zip` | `build/NEXUS-OS.zip` with a disposable template volume and a standalone guide |
+| `make -j1 bundle` | `build/NEXUS-ECHO.zip` with the independent ECHO build |
+
+Extract a portable kit into an empty directory outside your checkout. Run `sha256sum -c SHA256SUMS` from the extracted root before editing or rebuilding. The kit includes a README, user guide and license notices.
+
+## Troubleshooting
+
+- If the launcher lost its executable bit, run `bash nexus --demo --serial --silent`.
+- If the SDK check fails on a library, restore the reviewed source copy or unpack a fresh SDK. Unlisted, altered and missing modules fail the build.
+- If the GUI cannot initialize, try the serial command above. Verify that SeaBIOS and the display backend are installed.
+- If a Home volume becomes read-only, stop the guest and preserve a copy of the image. Test recovery on that copy. See [storage and recovery](OS.md).

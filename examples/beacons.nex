@@ -1,0 +1,248 @@
+// Маяки. Зажги три огня. Стрелки или WASD, пробел — карта, R — заново.
+const Map:u32=16;
+const Scale:u32=320;
+const Rays:u32=800;
+const Sea:u32=44;
+const Lamp:u32=4;
+
+fn sine(a:u32)->u32 {
+    let v:u32=a&31;
+    v=(v*(32-v)+4)/8;
+    if (a&32)!=0 {return 0-v;}
+    return v;
+}
+
+fn island(x:u32,y:u32)->u32 {
+    if x==0 || x==15 || y==0 || y==15 {return 1;}
+    if x==13 && y==8 || x==7 && (y==3 || y==13) {return Lamp;}
+    if x==6 && (y==6 || y==10) || x==10 && (y==7 || y==9) {return 3;}
+    if x==3 && (y==5 || y==11) {return 3;}
+    if x==5 && (y<4 || y>12) || x==10 && (y<5 || y>11) {return 2;}
+    if x>11 && (y==5 || y==11) || x<4 && y==3 {return 2;}
+    return 0;
+}
+
+fn reset(p:buf)->u32 {
+    write(p,0,34);
+    write(p,1,136);
+    for i in 2..8 {write(p,i,0);}
+    for k in 0..256 {write(p,Map+k,island(k%16,k/16));}
+    let h:u32=126;
+    for d in 1..384 {
+        while h*d>1024 {h=h-1;}
+        write(p,Scale+d,h);
+    }
+    return 0;
+}
+
+fn light(p:buf,x:u32,y:u32,i:u32)->u32 {
+    let dx:u32=x-(i%16*16+8);
+    let dy:u32=y-(i/16*16+8);
+    if dx*dx+dy*dy<576 && read(p,Map+i)==Lamp {
+        write(p,Map+i,Lamp+1);
+        write(p,4,read(p,4)+1);
+        write(p,5,26);
+    }
+    return 0;
+}
+
+// Cast one ray per column. Position uses 16 units per cell, rays use 1024.
+fn cast(p:buf,x:u32,y:u32,a:u32)->u32 {
+    let c:u32=sine(a+16);
+    let s:u32=sine(a);
+    for i in 0..160 {
+        let dx:u32=c*2+128-(8192+s*(i-80))/64;
+        let dy:u32=s*2-128+(8192+c*(i-80))/64;
+        let u:u32=x*64;
+        let v:u32=y*64;
+        for d in 1..384 {
+            u=u+dx;
+            v=v+dy;
+            let wall:u32=read(p,Map+u/1024+16*(v/1024));
+            if wall==0 {continue;}
+            let edge:u32=v;
+            let tint:u32=12;
+            if u/1024==(u-dx)/1024 {edge=u;tint=28;}
+            let r:u32=Rays+i*5;
+            write(p,r,read(p,Scale+d));
+            write(p,r+1,wall);
+            write(p,r+2,edge/16%64);
+            write(p,r+3,tint+d/8);
+            write(p,r+4,(d+1)/2);
+            break;
+        }
+    }
+    return 0;
+}
+
+// A recorded route. Manual steering cancels the tour.
+fn tour(p:buf)->u32 {
+    let n:u32=read(p,6)+read(p,7)*256;
+    if n==0 {return 0;}
+    write(p,6,n+1);
+    write(p,7,(n+1)/256);
+    if n<31 {return 0;}
+    if n<74 {return 4;}
+    if n<90 {return 1;}
+    if n<126 {return 4;}
+    if n<145 {return 0;}
+    if n<177 {return 2;}
+    if n<242 {return 4;}
+    if n<263 {return 0;}
+    if n<292 {return 8;}
+    if n<308 {return 1;}
+    if n<346 {return 4;}
+    if n<427 {return 8;}
+    write(p,6,0);
+    write(p,7,0);
+    return 0;
+}
+
+fn update(p:buf,keys:u32,t:u32,seed:u32,held:u32)->u32 {
+    write(p,8,(keys>>24)&1);
+    if t==0 || (keys&96)!=0 {
+        if t==0 && seed==1 {keys=32;}
+        t=reset(p);
+        if (keys&32)!=0 {write(p,6,1);}
+    }
+    if (keys&16)!=0 {write(p,3,read(p,3)^1);}
+    if read(p,5)>0 {write(p,5,read(p,5)-1);}
+    let k:u32=keys|held;
+    if (k&15)!=0 {
+        write(p,6,0);
+        write(p,7,0);
+    } else {k=k|tour(p);}
+    if t!=0 && (k&15)==0 {return 0;}
+    let a:u32=(read(p,2)+((k>>1)&1)-(k&1))&63;
+    let x:u32=read(p,0);
+    let y:u32=read(p,1);
+    let m:u32=((k>>2)&1)-((k>>3)&1);
+    if m!=0 {
+        let u:u32=x+(sine(a+16)*m+72)/16-4;
+        let v:u32=y+(sine(a)*m+72)/16-4;
+        if read(p,Map+u/16+y/16*16)==0 {x=u;}
+        if read(p,Map+x/16+v/16*16)==0 {y=v;}
+        write(p,0,x);
+        write(p,1,y);
+        t=light(p,x,y,55)+light(p,x,y,215)+light(p,x,y,141);
+    }
+    write(p,2,a);
+    return cast(p,x,y,a);
+}
+
+fn chart(p:buf,x:u32,y:u32)->u32 {
+    if x>=80 || y>=80 {return 102;}
+    let dx:u32=x-read(p,0)*5/16;
+    let dy:u32=y-read(p,1)*5/16;
+    let a:u32=read(p,2);
+    if dx*dx+dy*dy<=5 {return 127;}
+    if dx*dx+dy*dy<49 && dx*sine(a+16)+dy*sine(a)<0x80000000 {
+        let q:u32=dx*sine(a)-dy*sine(a+16);
+        if q*q<900 {return 94;}
+    }
+    let b:u32=read(p,Map+x/5+y/5*16);
+    if b>=4 {
+        if (x%5==0 || x%5==4) && (y%5==0 || y%5==4) {return 8;}
+        if b==4 {return 210;}
+        return 119;
+    }
+    if b!=0 {return 25+b*7;}
+    if x%5==4 || y%5==4 {return 13;}
+    return 7;
+}
+
+fn sky(u:u32,y:u32,t:u32)->u32 {
+    let x:u32=u-428;
+    let v:u32=y-19;
+    let d:u32=x*x+v*v;
+    let s:u32=v*4+x;
+    let ring:u32=x*x+s*s;
+    if ring>280 && ring<540 && (d>130 || s<128) {
+        if ring<318 || ring>495 {return 185;}
+        if ring>398 && ring<426 {return 147;}
+        return 226+(ring%13);
+    }
+    if d<144 {
+        if d>122 {return 246-y;}
+        if (x+5)*(x+5)+v*v>142 {return 155+(u+3*y)%18;}
+        return 245-y*2+(u/3+5*y)%14;
+    }
+    if d<468 {return 130+(468-d)/6;}
+    if ((u*177+y*31)^(u*y*579))%147==1 {return 57+(u*y+t/4)%35;}
+    if y+((u*7^u/11)/16)%4>37 {return 41;}
+    if y>30 {return 131+(y-30)*5;}
+    return 5+y*2/3;
+}
+
+fn paint(p:buf,x:u32,y:u32,t:u32)->u32 {
+    let lamps:u32=read(p,4);
+    let pulse:u32=read(p,5);
+    if pulse>0 && (y==26-pulse || y==69+pulse) {return 174+pulse*2;}
+    if read(p,8)==0 && read(p,3)==1 && x>=39 && x<=120 && y>=7 && y<=88 {
+        return chart(p,x-40,y-8);
+    }
+    if read(p,8)==0 && x<32 && y<12 && x>4 {
+        let dx:u32=(x-5)%9-4;
+        let dy:u32=y-6;
+        let d:u32=dx*dx+dy*dy;
+        if d<=9 {
+            if (x-5)/9<lamps {
+                if lamps==3 {return 200+(t+x)%56;}
+                return 244;
+            }
+            if d>=5 {return 191;}
+            return 6;
+        }
+    }
+    let a:u32=(x+read(p,2)*12+320)%768;
+    let noise:u32=((x/5*57+y*887)^(y*31+t/3+x/13))%17;
+    let r:u32=Rays+x*5;
+    if y>Sea+read(p,r) && x>4 && x<155 {
+        r=Rays+(x+noise/2-4)*5;
+    }
+    let h:u32=read(p,r);
+    let b:u32=read(p,r+1);
+    let u:u32=read(p,r+2);
+    let col:u32=read(p,r+3);
+    let base:u32=Sea+h;
+    let z:u32=y;
+    if y>base {z=base*2-y;}
+    let top:u32=Sea+256-h;
+    if b>=3 {top=top-h;}
+    if b==1 {top=Sea+256-h/2-(u*7^u/3)%4;}
+    if z+256<top {
+        if y<Sea {
+            if lamps==3 {
+                let w:u32=(a+y*2+t/3)%33;
+                if w<7 && (a+t/2)%53<5 {return 226+w*4;}
+            }
+            return sky(a,y,t);
+        }
+        let d:u32=a-428;
+        if noise>4 && d*d<(35+y/3)*noise {return 145+noise*4;}
+        return 10+(96-y)/3+noise/2;
+    }
+    let v:u32=z+256-top;
+    let k:u32=v*read(p,r+4)/32;
+    if b==1 {col=26+u/5;}
+    else if b>=Lamp {
+        col=129+u/6+k%6;
+        if b==5 {col=40+u/4+k%8;}
+        if u<4 || u>59 || k<5 || k==13 || k==41 || u>26 && u<38 && k<32 {
+            col=206+(t/2+u/5)%36;
+            if b==5 {col=100+(u+t/2)%24;}
+        }
+    } else {
+        col=col+(k/6+u/9)%3;
+        if u<3 || u>=61 || u%16==3 {col=col+12;}
+        if u%16==4 || k%8==6 {col=col/2;}
+        if k==0 || k==7 || k==39 {col=col+18;}
+        if v==2 || (u>28 && u<35 && k>7 && k<17) {col=205;}
+        if k>23 && k<38 && u%16<4 {col=col+15;}
+        if k>39 && k<44 && u%16<4 {col=172;}
+    }
+    if y<=base {return col;}
+    if noise<4 {return 22+noise*4;}
+    if col>170 {return col-18-noise;}
+    return 8+col%128/2+noise/2;
+}

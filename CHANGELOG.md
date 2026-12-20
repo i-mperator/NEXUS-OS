@@ -1,0 +1,24 @@
+# Changelog
+
+Changes here describe work on the development branch. Version identifiers and release dates are added when a release is approved.
+
+## Unreleased
+
+### Added
+
+- A content-pinned NEX SDK build with explicit ROM library roles and shared Wasm and guest examples.
+- Checks for SDK integrity, serial reads split across a process ID, delayed Home writes and offline distribution contents.
+- English system, storage, guest compiler and development guides. The portable and ECHO kits include their own instructions, notices and checksums.
+
+### Changed
+
+- The OS build consumes portable compiler tools and the mixer through `NEX_ROOT` and `nex.lock`.
+- ECHO has reusable build rules and can be rebuilt from its standalone source kit.
+- A demo postcard uses an impersonal caption in the distribution.
+
+### Fixed
+
+- The IDE driver allows delayed I/O to finish while retaining a bounded wait. A regression checks persistence after a cold remount.
+- The guest harness waits for the full process ID before terminating a filter task.
+
+See [the release policy](docs/releases.md) for versioning and pre-release checks.

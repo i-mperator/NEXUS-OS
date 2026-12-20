@@ -1,0 +1,39 @@
+# NEXUS OS portable kit
+
+NEXUS OS is an experimental x86-64 desktop for QEMU. This directory contains prebuilt images. For the first session, start with a disposable copy of the bundled files and sound disabled.
+
+## Start on Linux
+
+You need Bash, QEMU's x86 system emulator and SeaBIOS. On Ubuntu 24.04 the packages are `qemu-system-x86` and `seabios`. The graphical desktop also needs a QEMU display backend such as `qemu-system-gui`. From the extracted `NEXUS` directory run
+
+```sh
+sha256sum -c SHA256SUMS
+bash nexus --demo --serial --silent
+```
+
+Wait for the guest prompt. Type these commands one at a time, waiting for each program to finish.
+
+```text
+help
+build fib.nex 10
+run fib.elf 12
+off
+```
+
+The two results should be `55` and `144`. For the desktop, run `bash nexus --demo --silent`. Use the NEXUS menu to shut down. Removing `--silent` allows audio when a supported host backend is available.
+
+## What's included
+
+- [System guide](docs/OS.md) covers the desktop, volumes and recovery.
+- [Guest compiler guide](docs/NEX.md) shows how to build a NEX program and use library modules.
+- `build/os.img` is the boot image. `build/home-default.img` is the initial Home volume.
+- `build/Vitrazh.html` is the offline drawing editor. `build/NEXUS-Home.html` opens a sample musical postcard. `ECHO.html` is a separate offline experiment.
+- `examples/` and `nexlib/` contain readable sources. Editing those host files does not modify ROM in the prebuilt image.
+- `nex.lock` identifies the SDK used during assembly. A normal boot needs no compiler checkout or Node.js.
+- [License](LICENSE) and [third-party notices](THIRD_PARTY.md) cover the included material.
+
+## Keeping your work
+
+Demo mode discards changes on exit. Run `bash nexus --silent` without `--demo` to use a persistent `local/home.img`. Shut down the guest before copying a disk, switching kits or running the Home tools. Keep a separate backup. Never unpack a new archive over your only writable Home.
+
+This development kit targets the emulated devices selected by the launcher. There is no physical hardware or production isolation guarantee. The interface contains Russian text. Treat imported programs as trusted code.

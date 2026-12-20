@@ -1,0 +1,41 @@
+# Writing NEX inside NEXUS OS
+
+The guest compiler reads source files from Home and standard modules from ROM. It generates an executable for the NEXUS loader. A Linux raster ELF has a different runtime interface.
+
+## Compile a program from Home
+
+Start a fresh demo session and enter the following in the guest terminal. Run one command at a time.
+
+```text
+build fib.nex 10
+run fib.elf 12
+```
+
+The compiler creates `fib.elf`. The first call returns 55. The next command reuses the saved program and returns 144. With no numeric argument, `build fib.nex` only builds the program.
+
+## Import a standard module
+
+Save the following UTF-8 text in Notes as `root.nex`. The program can also be created from the guest prompt with `write root.nex use "@math.nex"; fn run(n:u32)->u32 { return isqrt(n); }`.
+
+```nex
+use "@math.nex";
+
+fn run(n:u32)->u32 {
+    return isqrt(n);
+}
+```
+
+Run `build root.nex 1764`. The expected output is `result = 42`. Run `run root.elf 1763` to obtain 41. The same fixture runs on the host using WebAssembly.
+
+| Import | Use |
+|---|---|
+| `@math.nex` | Integer square roots, signed coordinates and trigonometric helpers. |
+| `@canvas.nex` | Clear a canvas, draw rectangles and pixels, and set palette entries. |
+| `@shapes.nex` | Lines, filled discs and rings. |
+| `@digits.nex` | Numeric labels on a canvas. |
+| `@input.nex` | Decode held keys and pointer fields. |
+| `@notes.nex` | Read note levels, step positions and key mappings. |
+
+`use "helpers.nex";` resolves another file on Home. The `@` prefix selects ROM. Imported libraries can only import other libraries. Keep names to 23 characters including the extension and optional prefix. A project may use at most eight dependencies, each up to 8,192 bytes. Home imposes the same file-size limit on the entry source and the finished guest executable. Save edits before compiling. Cycles, missing modules, type errors and unsupported program profiles produce diagnostics.
+
+Use `filter list` to see text filters. Try `demo harp` on a graphical session with sound enabled. Enter `off` to shut down. Changes in a demo session are temporary.

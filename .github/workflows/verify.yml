@@ -1,0 +1,86 @@
+name: Verify NEXUS OS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-nexus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  system:
+    name: Images, guest and offline kits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: nexus-os
+    env:
+      NEX_ROOT: ${{ github.workspace }}/nex
+      # Reviewed NEX source for nex.lock. Update both in the same change.
+      NEX_REVISION: "464c27c4f64ded731d479c6150fd70000fe08575d6623867eaaa78667a9ee3f7"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: nexus-os
+          persist-credentials: false
+      - name: Require an immutable NEX revision
+        shell: bash
+        run: |
+          if [[ ! "$NEX_REVISION" =~ ^([a-f0-9]{40}|[a-f0-9]{64})$ ]]; then
+            echo "::error::Set NEX_REVISION to a full commit SHA matching nex.lock. See docs/development.md."
+            exit 1
+          fi
+      - name: Check out the selected NEX revision
+        id: nex_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: i-mperator/NEX
+          ref: ${{ env.NEX_REVISION }}
+          token: ${{ github.event.repository.private && secrets.NEX_READ_TOKEN || github.token }}
+          path: nex
+          persist-credentials: false
+      - name: Explain cross-repository access requirements
+        if: failure() && steps.nex_checkout.outcome == 'failure'
+        run: |
+          echo "::error::Check that the pinned NEX commit is available. If both repositories are private, configure NEX_READ_TOKEN for read-only access to NEX. See docs/development.md."
+      - name: Confirm the exact NEX checkout
+        shell: bash
+        run: |
+          if [[ "$(git -C "$NEX_ROOT" rev-parse --verify HEAD)" != "$NEX_REVISION" ]]; then
+            echo "::error::NEX_REVISION must match the complete NEX commit ID."
+            exit 1
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install build tools and TCG emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils qemu-system-x86 seabios
+      - name: Verify the SDK and documentation
+        run: make -j1 verify-sdk test-sdk test-docs
+      - name: Build both images and run application checks
+        run: make -j1 all test test-boot
+      - name: Exercise guest programs with temporary disks
+        run: make -j1 test-os
+      - name: Test extracted distributions
+        run: make -j1 test-packages
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install -r tests/requirements-ui.txt
+          python3 -m playwright install --with-deps chromium
+          python3 tools/fetch_axe.py
+      - name: Exercise offline editors and exports
+        run: |
+          export CHROME="$(python3 -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          make -j1 test-ui test-vitrazh

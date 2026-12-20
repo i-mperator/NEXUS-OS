@@ -1,0 +1,140 @@
+// Дюны. 80 x 48 cells. 0 air, 1 water, 2 sand, 3 basalt.
+// Space toggles the stream. Enter changes material. R resets.
+fn terrain(p:buf,seed:u32)->u32 {
+    for y in 0..48 {
+        for x in 0..80 {
+            let i:u32=y*80+x;
+            let a:u32=0;
+            let h:u32=((x+seed)*7^(x/4)*13)%4;
+            if y>36 {a=1;}
+            if x+2*y>136+h || 2*y>57+x+h {a=2;}
+            if x+3*y>190+h || 3*y>111+x+h {a=3;}
+            if x>22 && x<42 && y>x/4+13 && y<x/4+16 {a=3;}
+            if x>43 && x<63 && y+x/4>42 && y+x/4<45 {a=3;}
+            if x==0 || x==79 || y==47 {a=3;}
+            write(p,i,a);
+        }
+    }
+    write(p,4000,32);
+    write(p,4001,5);
+    write(p,4002,2);
+    write(p,4003,1);
+    return 0;
+}
+
+// A falling grain can exchange places with water.
+// Visit cells below first, then scan each row in alternating directions.
+fn pour(p:buf,t:u32)->u32 {
+    for j in 1..48 {
+        let row:u32=(47-j)*80;
+        let dir:u32=1;
+        if ((j+t/3)&1)==0 {dir=0-1;}
+        for k in 1..79 {
+            let i:u32=row+k;
+            if dir==1 {i=row+79-k;}
+            let a:u32=read(p,i);
+            if a==1 || a==2 {
+                let b:u32=i+80;
+                let side:u32=dir;
+                if (((k+t)*253+j*127)&8)==0 {side=0-dir;}
+                if read(p,b)>=a {b=i+80+side;}
+                if read(p,b)>=a {b=i+80-side;}
+                if read(p,b)>=a && a==1 {b=i+dir;}
+                if read(p,b)<a {
+                    // Tag displaced water until this pass ends. Otherwise
+                    // the next grain can lift it again in the very same tick.
+                    write(p,i,read(p,b)*5);
+                    write(p,b,a);
+                }
+            }
+        }
+    }
+    for i in 0..3840 {
+        if read(p,i)==5 {write(p,i,1);}
+    }
+    return 0;
+}
+
+fn update(p:buf,keys:u32,t:u32,seed:u32)->u32 {
+    write(p,4004,(keys>>24)&1);
+    if t==0 || (keys&64)!=0 {t=terrain(p,seed);}
+    let x:u32=read(p,4000);
+    let y:u32=read(p,4001);
+    let a:u32=read(p,4002);
+    if (keys&128)!=0 {
+        let px:u32=(keys>>8)&255;
+        let py:u32=(keys>>16)&255;
+        if px>=3 && px<35 && py>=3 && py<11 {
+            write(p,4002,(6-(px-3)/8)%4);
+            return pour(p,t);
+        }
+        x=px/2;
+        y=py/2;
+    }
+    if (keys&1)!=0 && x>2 {x=x-1;}
+    if (keys&2)!=0 && x<77 {x=x+1;}
+    if (keys&4)!=0 && y>1 {y=y-1;}
+    if (keys&8)!=0 && y<45 {y=y+1;}
+    if x<2 {x=2;}
+    if x>77 {x=77;}
+    if y<1 {y=1;}
+    if y>45 {y=45;}
+    if (keys&16)!=0 {write(p,4003,1-read(p,4003));}
+    if (keys&32)!=0 {a=(a+3)%4;}
+    write(p,4000,x);
+    write(p,4001,y);
+    write(p,4002,a);
+    if read(p,4003)==1 || (keys&128)!=0 {
+        for j in 0..3 {
+            let i:u32=y*80+x+j-1;
+            if a==0 || read(p,i)==0 {write(p,i,a);}
+        }
+    }
+    return pour(p,t);
+}
+
+fn paint(p:buf,x:u32,y:u32,t:u32)->u32 {
+    let m:u32=read(p,4002);
+    if read(p,4004)==0 && x>=3 && x<35 && y>=3 && y<11 {
+        let a:u32=(6-(x-3)/8)%4;
+        let u:u32=(x-3)%8;
+        if u==0 || u==7 || y==3 || y==10 {
+            if a==m {return 124;}
+            return 5;
+        }
+        if a==0 {
+            if u==y-3 || u==10-y {return 192;}
+            return 9;
+        }
+        if a==1 {return 85-(y-4)*6;}
+        if a==2 {return 188+(x^y)%38;}
+        return 24+(x^y)%19;
+    }
+    let dx:u32=x-2*read(p,4000);
+    let dy:u32=y-2*read(p,4001);
+    let d:u32=dx*dx+dy*dy;
+    if read(p,4004)==0 && d>=20 && d<29 {
+        if m==0 {return 157;}
+        if m==1 {return 99;}
+        if m==2 {return 223;}
+        return 55;
+    }
+    if read(p,4004)==0 && d<3 && read(p,4003)==0 {return 127;}
+    let i:u32=(y/2)*80+x/2;
+    let a:u32=read(p,i);
+    let n:u32=((x*109+y*51)^(x*y*21))%17;
+    if a==3 {return 16+n/2+((x/5+y/4)%3)*4;}
+    if a==2 {
+        if i>=80 && read(p,i-80)==0 && (y&1)==0 {return 235;}
+        return 174+n*2+(y%3)*3;
+    }
+    if a==1 {
+        if i>=80 && read(p,i-80)==0 && (y&1)==0 {return 107;}
+        return 51+(n/3)+((x+y*17+t/3)%31)/2;
+    }
+    d=(x-119)*(x-119)+(y-25)*(y-25);
+    if d<169 {return 241-y/2;}
+    if d<370 {return 130+(370-d)/5;}
+    if ((x*89+y*97)^(x*y*653))%211==0 {return 53+(x*y+t/4)%28;}
+    return 4+y/4+n/4;
+}

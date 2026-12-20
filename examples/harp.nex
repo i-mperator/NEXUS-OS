@@ -1,0 +1,227 @@
+// Арфа. 1–8 или мышь. Enter меняет аккорд, пробел включает запись.
+// Нажми на ячейку, чтобы добавить или убрать аккорд. R стирает такт.
+const S:u32=16384;
+const Bar:u32=S+32;
+const Glow:u32=S+48;
+const Water:u32=60;
+
+fn wave(x:u32)->u32 {
+    x=x&63;
+    if x>=32 {return 63-x;}
+    return x;
+}
+fn play(p:buf,k:u32,t:u32,seed:u32,music:u32)->u32 {
+    if t==0 {
+        if peer()!=0 {write(p,S,seed%3);}
+        write(p,S+3,128);
+        write(p,S+4,255);
+        // Цифры 3 на 5. Каждая строка занимает три бита.
+        write32(p,S+12,0x79cf74b2);
+        write32(p,S+16,0x13ed73cf);
+        write32(p,S+20,0x7be773e7);
+        write32(p,S+24,0x7bef244f);
+    }
+    let step:u32=music>>24;
+    if music==0 {
+        let quiet:u32=read(p,S+7);
+        if quiet<12 {write(p,S+7,quiet+1);} else {step=(t/5)%16;}
+    } else {write(p,S+7,0);}
+    let mode:u32=read(p,S);
+    let rec:u32=read(p,S+1);
+    let x:u32=(k>>8)&255;
+    let n:u32=8;
+    let hit:u32=0;
+    let change:bool=false;
+    if (k&128)!=0 {
+        let zone:u32=x/20;
+        if ((k>>16)&255)>=82 {
+            if x<16 {zone=24;}
+            else if x>=144 {zone=25;}
+            else {zone=8+(x-16)/8;}
+        }
+        let again:bool=read(p,S+4)==zone && t-read32(p,S+8)<4;
+        write(p,S+4,zone);
+        write32(p,S+8,t);
+        if again {n=8;}
+        else if zone<8 {n=zone;}
+        else if zone==24 {k=k|16;}
+        else if zone==25 {k=k|32;}
+        else {
+            let at:u32=Bar+zone-8;
+            if read(p,at)!=0 {write(p,at,0);}
+            else {hit=read(p,S+3);write(p,at,hit);}
+            change=true;
+        }
+    }
+    if (k&0x2000000)!=0 {n=(k>>26)&7;}
+    if (k&32)!=0 && peer()!=0 {mode=(mode+1)%3;}
+    if (k&16)!=0 {rec=rec^1;}
+    if (k&64)!=0 {fill(p,Bar,16,0);rec=0;change=true;}
+    if n<8 {
+        hit=128>>n;
+        if send(n|(mode<<8)) {hit=recv_or(hit)&255;}
+        else {mode=0;}
+        write(p,S+3,hit);
+        if rec!=0 {write(p,Bar+step,read(p,Bar+step)|hit);change=true;}
+    }
+    if change {
+        let offered:bool=phrase(p,Bar);
+    }
+    if step!=read(p,S+2) && (k&0x1000000)==0 {hit=hit|read(p,Bar+step);}
+    if hit!=0 && (k&0x1000000)==0 {
+        if chime(hit) {write(p,S+5,0);} else {write(p,S+5,1);}
+    }
+    write(p,S,mode);
+    write(p,S+1,rec);
+    write(p,S+2,step);
+    return hit;
+}
+
+fn vista(p:buf,t:u32)->u32 {
+    for y in 0..Water {
+        fill(p,y*160,160,1+y*y/72);
+        for x in 44..117 {
+            let a:u32=x-80;
+            let b:u32=y-36;
+            let d:u32=a*a+b*b;
+            let w:u32=b*4+a;
+            let r:u32=a*a+w*w;
+            let c:u32=0;
+            if d<324 {
+                c=253-y;
+                if y>36 && y%4==0 {c=159;}
+                if y>45 && y%4==1 {c=181;}
+            } else if d<906 {c=130+(906-d)*(906-d)/4700;}
+            if r>605 && r<1160 && (d>=324 || w<40) {
+                c=162+(r%170)/2;
+                if r%142<30 {c=43;}
+            }
+            if c!=0 {write(p,y*160+x,c);}
+        }
+    }
+    for i in 1..96 {
+        let u:u32=i*25901+i*i*6961;
+        let x:u32=(u/17)%160;
+        let y:u32=(u/101)%43;
+        if (x-80)*(x-80)+(y-36)*(y-36)>800 {
+            write(p,y*160+x,26+wave(i*7+t/2)*3);
+        }
+    }
+    for x in 0..160 {
+        let r:u32=wave(x*3+12)/4+wave(x*7)/9;
+        let peak:u32=43+wave(x/2+57)/2+r;
+        for y in 38..Water {
+            let c:u32=18;
+            if y+5>=peak+wave(x+14)/3 {c=6;}
+            if y+3>=peak {write(p,y*160+x,c);}
+        }
+    }
+    for y in Water..82 {
+        for x in 0..160 {
+            let v:u32=((x/4+y*7)^(x/8+t/3+y*31))%21;
+            let a:u32=x-80+v-10;
+            let c:u32=4+v/2+(82-y)/2;
+            if a*a<v*22 && v>4 {c=131+(82-y)*3+v*2;}
+            write(p,y*160+x,c);
+        }
+    }
+    return 0;
+}
+
+fn wire(p:buf,i:u32,bright:u32,t:u32,back:bool)->u32 {
+    let x:u32=10+i*20;
+    if back {x=24+i*16;}
+    let end:u32=66+wave(i*6)/4;
+    let top:u32=10+wave(i*5+13)/3;
+    let y:u32=25+wave(i*7+t/5)/2;
+    let warm:bool=bright>14;
+    let c:u32=65+bright;
+    if warm {c=213+bright;}
+    let glyph:u32=read32(p,S+12+i*2);
+    for row in 0..5 {
+        if back {break;}
+        let at:u32=(top-8+row)*160+x;
+        fill(p,at-2,5,3);
+        for col in 0..3 {
+            if (glyph&(4>>col))!=0 {write(p,at-1+col,97+bright/2);}
+        }
+        glyph=glyph>>3;
+    }
+    let phase:i32=i32(wave(t*(3+i)+i*13))-16;
+    let node:u32=x;
+    for j in top..end {
+        let u:u32=x;
+        if warm {
+            let width:u32=(j-top)*(end-j)*bright;
+            u=x+u32(phase*i32(width)/170000);
+        }
+        if j==y+3 {node=u;}
+        write(p,j*160+u,c);
+        if warm {
+            write(p,j*160+u-1,145+bright);
+            write(p,j*160+u+1,131+bright);
+        }
+    }
+    for j in 0..7 {
+        let width:u32=3;
+        if j<3 {width=j;} else {width=6-j;}
+        fill(p,(y+j)*160+node-width,1+2*width,c);
+        if width>1 {fill(p,(y+j)*160+node-width+1,2*width-1,5);}
+    }
+    write(p,(y+3)*160+node,255);
+    write(p,top*160+x,126);
+    fill(p,(top+1)*160+x-1,3,c);
+    for j in 0..6 {
+        let size:u32=1+wave(j*13+t/2+i)/9+bright/7;
+        fill(p,(end+j)*160+x-size,1+size*2,c-j*6);
+    }
+    return 0;
+}
+
+fn panel(p:buf)->u32 {
+    fill(p,13120,2240,3);
+    for j in 0..16 {
+        let x:u32=16+j*8;
+        let v:u32=read(p,Bar+j);
+        let c:u32=25;
+        if j%4==0 {c=57;}
+        if j==read(p,S+2) {c=233;}
+        fill(p,14880+x,7,c);
+        for i in 0..8 {
+            if (v&(1<<i))!=0 {fill(p,(84+i)*160+x,7,217);}
+        }
+    }
+    let ink:u32=47;
+    if read(p,S+1)!=0 {ink=183;}
+    for y in 0..5 {fill(p,(86+y)*160+5,5,ink);}
+    fill(p,85*160+6,3,ink);
+    fill(p,91*160+6,3,ink);
+    for y in 0..3 {fill(p,(87+y)*160+4,7,ink);}
+    if read(p,S+5)!=0 {
+        for i in 0..7 {write(p,(85+i)*160+10-i,124);}
+    }
+    for i in 0..3 {
+        let d:u32=31;
+        if i<=read(p,S) {d=101;}
+        for y in 0..4+i*2 {fill(p,(92-y)*160+147+i*3,2,d);}
+    }
+    return 0;
+}
+
+fn draw(p:buf,k:u32,t:u32,seed:u32,held:u32,music:u32)->u32 {
+    let hit:u32=play(p,k,t,seed,music);
+    let z:u32=vista(p,t);
+    let back:bool=(k&0x01000000)!=0;
+    for i in 0..8 {
+        let b:u32=read(p,Glow+i);
+        if b>0 {b=b-1;}
+        if (hit&(128>>i))!=0 {b=42;}
+        write(p,Glow+i,b);
+        let v:u32=(music>>((7-i)*3))&7;
+        if b<v*2 {b=v*2;}
+        if back {b=v*5;}
+        z=wire(p,i,b,t,back);
+    }
+    if back {fill(p,13120,2240,3);return 0;}
+    return panel(p);
+}

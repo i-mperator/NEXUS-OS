@@ -1,0 +1,25 @@
+# ECHO offline kit
+
+Open `ECHO.html` in a modern browser with WebAssembly support. Studio is a self-contained experiment in reversible pixel fields. It can export a field capsule and a bootable image. Files remain on your computer.
+
+This directory contains a separate ECHO experiment. The NEXUS desktop and its persistent Home volume are distributed in the OS kit.
+
+## Verify the files
+
+From the extracted `NEXUS-ECHO` directory, run `sha256sum -c SHA256SUMS` before rebuilding. These hashes detect differences from the packaged bytes. Obtain the archive from a trusted source.
+
+## Rebuild on Linux x86-64
+
+Use Node.js 22 or 24, Python 3, GNU Make 4.3 or later, GCC and GNU binutils. The kit includes a verified NEX SDK under `build/sdk`. No sibling checkout is required.
+
+```sh
+make -j1 all
+make -j1 test
+node nexc examples/fib.nex -o build/fib.wasm
+```
+
+With QEMU x86 and SeaBIOS available, `make test-boot` compares both endpoints in emulated video memory. Use `make boot` for the base image or `make signal` for the prepared scenario. The two images are `build/nexus.img` and `build/signal.img`. The ECHO virtual machine is independent of the desktop launcher.
+
+To produce another image from the included scenario, run `node lab/compose.mjs examples/signal.json build/custom`. The example `examples/conflict.json` intentionally describes inconsistent constraints. A failed composition should report the conflict.
+
+See [the SDK guide](build/sdk/docs/sdk.md) and [license](LICENSE).

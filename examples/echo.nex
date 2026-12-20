@@ -1,0 +1,74 @@
+// NEX 0.1 · a reversible 320 × 192 particle field.
+// All velocities are biased by one period of the axis.
+// r is distance to focus, starting at 1 for the last forward step.
+fn wave(a: u32) -> u32 {
+    let v: u32 = a % 64;
+    if v > 32 { v = 64 - v; }
+    return v;
+}
+
+fn drift(p: u32, r: u32, law: u32, axis: u32) -> u32 {
+    let a: u32 = p + axis * 21;
+    let v: u32 = 0;
+    if law == 0 {
+        v = (wave(a + r) + wave(a * 2 + r * 3)) >> 2;
+    } else {
+        if law == 1 {
+            v = ((a >> 3) + (r >> 4) + axis) % 2 * 12 + 2;
+        } else {
+            v = (wave(a * 3 + r * 5) + wave(a + r * 2)) >> 2;
+        }
+    }
+    if r < 8 { v = (v * r + 8 * (8 - r) + 4) >> 3; }
+    return v;
+}
+
+fn dx(y: u32, r: u32, law: u32) -> u32 {
+    return (312 + drift(y, r, law, 0)) % 320;
+}
+
+fn dy(x: u32, r: u32, law: u32) -> u32 {
+    return (184 + drift(x, r, law, 1)) % 192;
+}
+
+// Transpose on each pass so every source scan is contiguous.
+fn shear(src: buf, dst: buf, r: u32, law: u32, vertical: bool, back: bool) -> u32 {
+    let w: u32 = 320;
+    let h: u32 = 192;
+    if vertical { w = 192; h = 320; }
+    let y: u32 = 0;
+    while y < h {
+        let q: u32 = 0;
+        if vertical { q = dy(y, r, law); } else { q = dx(y, r, law); }
+        let x: u32 = 0;
+        while x < w {
+            if back {
+                write(dst, y * w + x, read(src, q * h + y));
+            } else {
+                write(dst, q * h + y, read(src, y * w + x));
+            }
+            q = q + 1;
+            if q == w { q = 0; }
+            x = x + 1;
+        }
+        y = y + 1;
+    }
+    return w * h;
+}
+
+fn step(field: buf, scratch: buf, r: u32, law: u32, back: bool) -> u32 {
+    let count: u32 = shear(field, scratch, r, law, back, back);
+    let second: bool = true;
+    if back { second = false; }
+    return count + shear(scratch, field, r, law, second, back);
+}
+
+fn checksum(field: buf) -> u32 {
+    let h: u32 = 2166136261;
+    let i: u32 = 0;
+    while i < 61440 {
+        h = (h ^ read(field, i)) * 16777619;
+        i = i + 1;
+    }
+    return h;
+}

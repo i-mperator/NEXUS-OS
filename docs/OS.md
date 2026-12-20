@@ -1,0 +1,41 @@
+# Desktop and Home
+
+## Your first session
+
+In the portable kit, run `bash nexus --demo --silent` from the directory containing the launcher. From a source checkout, first follow the project build instructions. The launcher checks for a Makefile and rebuilds the system in a source checkout.
+
+| Task | Control |
+|---|---|
+| Search apps and demos | Press Ctrl+K or Alt+Space. Enter `bea` and press Enter to launch Beacons. |
+| Inspect built-in programs | F12 opens the source library. In search, Ctrl+Enter opens the matching source in Notes. |
+| Turn music on or off | F9 toggles music. F10 and F11 change volume. An audio backend is required. |
+| Play the album or a melody | In the F8 music panel, use A for album playback or H for the harp. Try the keys 1, 4, 6, 5, 3, 2, 4 and 1. |
+| Put a scene on the desktop | In the F8 music panel, V selects Pulse. B in the Scene window sends its canvas to the desktop. |
+| Find the drawing editor | Search for `glass`. Use Ctrl+D to duplicate a frame before editing it. |
+| Inspect running processes | In the terminal, enter `ps` and `ps PID` with a numeric process ID. |
+| Finish the session | Choose shutdown in the NEXUS menu or type `off` in the guest terminal. |
+
+The serial console is useful on a headless host. Run `bash nexus --demo --serial --silent`, enter `help`, then try `demo fib 20`. The expected result is `6765`. The [guest NEX guide](NEX.md) contains a complete programming example.
+
+## Audio and recordings
+
+On Linux the graphical launcher checks for a suitable audio server. Use `--silent` for a session without guest audio, `--audio` to request it, or `--record` to save output under `local/`. Choose only one of these modes. Recording writes to the host even when `--demo` uses a temporary guest disk. Never commit recordings containing personal material.
+
+## Persistent storage
+
+Without `--demo`, the launcher creates `local/home.img` on first use and reuses it on later boots. The system image runs in snapshot mode. Home is a separate 1 MiB volume with 32 entries and an 8,192-byte limit per file. The boot disk contains read-only programs and library resources.
+
+Shut down before opening any volume on the host. Work from a copy and keep the original safe. From the kit root use Python 3 to inspect, export and repack a disk.
+
+```sh
+python3 tools/home.py list local/home.img
+python3 tools/home.py unpack local/home.img exported-home
+python3 tools/home.py pack exported-home local/second.img
+bash nexus --home second.img --silent
+```
+
+Use unused names for the directory and second image. The launcher accepts an existing image name in `local/`. You can list an earlier storage slot with `python3 tools/home.py list local/home.img --slot B`. Snapshot slots 1 through 4 can also be inspected when present. Export recovered files to a separate directory before deciding which version to use.
+
+## Troubleshooting
+
+If a file extractor loses execution permissions, use `bash nexus`. If a graphical backend is unavailable, try `--serial --silent`. If a disk is rejected, keep its original bytes, boot a disposable session and inspect a copy with the Home tools. A damaged disk cannot always be recovered.

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ECHO — NEXUS</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1><button id="signal" class="brand" title="Первый сигнал" aria-label="NEXUS ECHO — Первый сигнал">
+    <svg viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 31 16 5h8L9 31zm12 0 10-17 4 7-6 10zm12 0 5-9 5 9zm0-26h8l8 14-4 7z"/></svg>
+    NEXUS<span>ECHO</span>
+  </button></h1>
+  <div class="actions">
+    <button id="info" class="flat" data-icon="info" aria-label="Как это работает"><span>Как это работает</span></button>
+    <button id="sound" class="flat" data-icon="mute" aria-label="Включить звук" aria-pressed="false"></button>
+    <button id="export" data-icon="download">Экспорт</button>
+  </div>
+</header>
+<main>
+  <section class="workspace" aria-label="Симуляция">
+    <div id="view">
+      <div id="field">
+        <canvas id="screen" width="1280" height="768" aria-label="Обратимое поле частиц"></canvas>
+        <canvas id="trail" width="1280" height="768" tabindex="0" role="button" aria-label="Отследить частицу. Выбор точки клавишами W A S D, подтверждение Enter"></canvas>
+      </div>
+      <div class="hud upper">
+        <span id="phase" class="mono">ФОКУС</span>
+        <div>
+          <button data-icon="mail" class="overlay" id="letter" aria-label="Письмо во времени" title="Письмо во времени"></button>
+          <button data-icon="camera" class="overlay" id="photo" aria-label="Скачать кадр PNG" title="Скачать кадр PNG"></button>
+          <button data-icon="expand" class="overlay" id="expand" aria-label="Развернуть поле" title="Развернуть поле (F)"></button>
+        </div>
+      </div>
+      <div class="hud lower">
+        <button id="track" data-icon="target" class="overlay">Путь частицы</button>
+        <span class="mono" id="coordinates">320 × 192</span>
+      </div>
+    </div>
+    <section class="transport" aria-label="Управление временем">
+      <div class="controls">
+        <button id="play" class="primary" data-icon="play"><span>Запуск</span></button>
+        <button id="prev" class="flat" data-icon="prev" title="Шаг назад (←)" aria-label="Шаг назад"></button>
+        <button id="reverse" class="flat" data-icon="reverse" title="Обратный ход (R)" aria-label="Обратный ход"></button>
+        <button id="next" class="flat" data-icon="next" title="Шаг вперёд (→)" aria-label="Шаг вперёд"></button>
+        <button id="speed" class="flat" aria-label="Скорость воспроизведения">1×</button>
+        <div class="time mono"><span id="tick">120</span> / <span id="end">120</span></div>
+      </div>
+      <div id="ruler">
+        <div class="ticks"></div><span id="marker" hidden></span>
+        <input id="seek" aria-label="Такт" type="range" min="0" max="120" value="120">
+        <div id="labels" class="mono"></div>
+      </div>
+    </section>
+  </section>
+  <aside>
+    <section>
+      <h2>Будущий кадр</h2>
+      <div id="presets" class="choices">
+        <button aria-pressed="true"><canvas width="320" height="192"></canvas>Сатурн</button>
+        <button aria-pressed="false"><canvas width="320" height="192"></canvas>Мотылёк</button>
+        <button aria-pressed="false"><canvas width="320" height="192"></canvas>Астра</button>
+      </div>
+      <div class="pair">
+        <button id="draw" data-icon="pen">Рисовать</button>
+        <button id="upload" data-icon="upload">Открыть</button>
+        <input hidden type="file" id="file" accept=".echo,.png,.jpg,.jpeg,.webp">
+      </div>
+    </section>
+    <section>
+      <h2>Закон движения</h2>
+      <div id="laws" class="choices">
+        <button data-icon="wave" aria-pressed="true">Волна</button>
+        <button data-icon="shift" aria-pressed="false">Сдвиг</button>
+        <button data-icon="vortex" aria-pressed="false">Вихрь</button>
+      </div>
+      <div class="horizon">
+        <label for="duration">Горизонт</label><output id="length" for="duration">120 тактов</output>
+      </div>
+      <input id="duration" type="range" min="1" max="240" step="1" value="120">
+    </section>
+    <section class="verify">
+      <h2>Проверка финала</h2>
+      <div id="match" role="status"></div>
+      <dl>
+        <div><dt>Зерно</dt><dd id="seed"></dd></div>
+        <div><dt>Цель</dt><dd id="goal"></dd></div>
+        <div><dt>Совпало ячеек</dt><dd id="cells"></dd></div>
+      </dl>
+    </section>
+    <button id="code" data-icon="code" class="flat">Студия NEX <span>↗</span></button>
+  </aside>
+</main>
+<footer>
+  <span class="mono"><i></i>NEXC &nbsp;/&nbsp; WASM</span>
+  <span><kbd>Пробел</kbd> Пуск и пауза</span>
+  <span><kbd>←</kbd><kbd>→</kbd> Шаг</span>
+  <span><kbd>R</kbd> Назад</span>
+  <span><kbd>F</kbd> На весь экран</span>
+  <span class="mono">ASTRA &nbsp; / &nbsp; 01</span>
+</footer>
+<dialog id="dialog" aria-labelledby="heading">
+  <div class="dialogBar"><h2 id="heading"></h2><button class="flat" id="close" data-icon="close" aria-label="Закрыть"></button></div>
+  <div id="body"></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>

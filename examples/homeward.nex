@@ -1,0 +1,79 @@
+// Домой. 90 BPM. У каждой фразы своя волна в четыре такта.
+// Восьмёрка голосов от высокой ми до низкой соль.
+const E5:u32=1;
+const D5:u32=2;
+const B4:u32=4;
+const A4:u32=8;
+const G4:u32=16;
+const E4:u32=32;
+const D4:u32=64;
+const G3:u32=128;
+
+fn lantern(b:u32,s:u32)->u32 {
+    if b==0 {
+        if s==0 {return B4;}
+        if s==3 {return D5;}
+        if s==6 {return E5;}
+        if s==10 {return D5;}
+    } else if b==1 {
+        if s==0 {return B4;}
+        if s==6 {return A4;}
+        if s==8 {return G4;}
+        if s==14 {return E4;}
+    } else if b==2 {
+        if s==0 {return A4;}
+        if s==3 {return B4;}
+        if s==6 {return D5;}
+        if s==12 {return A4;}
+    } else {
+        if s==0 {return G4;}
+        if s==8 {return E4;}
+        if s==12 {return D4;}
+    }
+    return 0;
+}
+
+fn tide(b:u32,s:u32)->u32 {
+    if s==0 {
+        if b==1 {return E4;}
+        if b==2 {return D4;}
+        return G3;
+    }
+    if s==4 {
+        if b==1 {return G4;}
+        if b==2 {return G3;}
+        return D4;
+    }
+    if s==10 {return G3;}
+    return 0;
+}
+
+fn score(t:u32)->u32 {
+    let wave:u32=t/64;
+    let b:u32=t/16%4;
+    let s:u32=t%16;
+    if wave==3 && b==3 {
+        if s==0 {return G3|G4|B4;}
+        if s==5 {return D5;}
+        if s==8 {return G4;}
+        return 0;
+    }
+    let n:u32=lantern(b,s);
+    if wave==0 {
+        if s==0 {return n|tide(b,s);}
+        return n;
+    }
+    if wave==1 && b==3 {
+        if s==6 {return A4;}
+        if s==10 {return B4;}
+        if s==14 {return D5;}
+    }
+    if wave==2 {
+        n=lantern(3-b,s);
+        if s==2 {return E5;}
+        if s==9 {return B4;}
+        if s==13 {return D5;}
+    }
+    if wave==3 && b==0 && s==6 {return G3|E5;}
+    return n|tide(b,s);
+}

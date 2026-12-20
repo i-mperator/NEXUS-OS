@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.bin binary
+*.png binary
+*.gif binary
+*.wav binary
+*.zip binary
+# Preserve the upstream DejaVu 2.37 notice byte for byte.
+os/assets/FONT-LICENSE.txt whitespace=-blank-at-eol

@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:">
+<title>Витраж · NEXUS</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <h1>
+    <svg viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 31 16 5h8L9 31zm12 0 10-17 4 7-6 10zm12 0 5-9 5 9zm0-26h8l8 14-4 7z"/></svg>
+    <span>NEXUS</span><strong>Витраж</strong>
+  </h1>
+  <nav aria-label="Файлы">
+    <button class="plain" id="help" data-icon="keys" title="Клавиши и справка (?)" aria-label="Клавиши и справка"></button>
+    <button class="plain" id="open" data-icon="open" title="Открыть файл или создать рисунок (Ctrl+O)" aria-label="Открыть"><span>Открыть</span></button>
+    <button id="save" data-icon="save" title="Сохранить .nxa (Ctrl+S)" aria-label="Сохранить рисунок"><span>Сохранить</span></button>
+    <button class="primary" id="exports" data-icon="export" title="Экспорт изображения или музыки">Экспорт</button>
+  </nav>
+</header>
+<main>
+  <h1 class="sr" id="showTitle" hidden>Кинозал · Витраж</h1>
+  <article aria-label="Редактор анимации">
+    <section class="atelier" aria-label="Рисование">
+      <div class="top">
+        <button id="rename" class="plain" title="Изменить имя файла"><span id="filename">lake.nxa</span><i id="edited" hidden aria-label="Есть изменения"></i><span data-icon="pen"></span></button>
+        <span class="resolution">32 × 24</span>
+        <div class="view">
+          <button class="plain" id="undo" data-icon="undo" title="Отменить действие (Ctrl+Z)" aria-label="Отменить действие" disabled></button>
+          <button class="plain" id="grid" data-icon="grid" title="Сетка (G)" aria-label="Сетка" aria-pressed="false"></button>
+          <button class="plain" id="ghost" data-icon="layers" title="Показать предыдущий кадр (O)" aria-label="Показать предыдущий кадр" aria-pressed="false"></button>
+          <button class="plain" id="wide" data-icon="wide" title="Кинозал (B)" aria-label="Кинозал"></button>
+        </div>
+      </div>
+      <div class="surface">
+        <canvas id="canvas" width="32" height="24" tabindex="0" role="application" aria-label="Рисунок, 32 на 24 точки" aria-describedby="canvasHelp"></canvas>
+        <div class="lines" hidden></div>
+        <div id="pointer" hidden></div><div id="mirrorPointer" hidden></div>
+        <output id="coords" aria-hidden="true" hidden></output>
+        <span class="sr" id="canvasHelp">На холсте стрелки двигают кисть, Enter ставит точку, пробел запускает или останавливает показ. Tab выходит с холста.</span>
+        <span class="sr" role="status" id="pointInfo"></span>
+      </div>
+      <div class="timeline">
+        <button data-icon="play" id="play" class="primary" title="Воспроизвести анимацию (пробел)" aria-label="Воспроизвести анимацию"></button>
+        <div id="frames" role="group" aria-label="Кадры"></div>
+        <div class="timeActions">
+          <button class="plain" id="duplicate" title="Скопировать в следующий кадр (Ctrl+D)" data-icon="copy" aria-label="Скопировать в следующий кадр"><span>Копия</span></button>
+          <button class="plain" id="speed" title="Сменить скорость (T)" data-icon="music"><span>В такт</span></button>
+        </div>
+      </div>
+    </section>
+    <aside aria-label="Кисть и музыка">
+      <section class="colors">
+        <div class="label"><h2>Палитра</h2><output id="hex"></output></div>
+        <div id="palette" role="group" aria-label="Цвет кисти"></div>
+      </section>
+      <section class="tools">
+        <div class="label"><h2>Инструменты</h2></div>
+        <div class="buttons">
+          <button id="brush" data-icon="brush" aria-pressed="true" title="Кисть (K)">Кисть</button>
+          <button id="pick" data-icon="pick" aria-pressed="false" title="Взять цвет с холста (I)">Пипетка</button>
+          <button id="mirror" data-icon="mirror" aria-pressed="false" title="Зеркало (M)">Зеркало</button>
+          <button id="clear" data-icon="clear" title="Очистить текущий кадр (R)">Очистить</button>
+        </div>
+      </section>
+      <section class="music" aria-label="Музыкальный плеер">
+        <div class="label"><h2>Музыка</h2><span id="tempo"></span></div>
+        <canvas id="notes" width="624" height="176" role="img" aria-label="Ноты текущего такта"></canvas>
+        <div class="deck">
+          <button id="listen" data-icon="play" title="Включить музыку (F9)" aria-label="Включить музыку"></button>
+          <label class="choose">
+            <select id="tracks" aria-label="Выбрать музыку"></select><span data-icon="down"></span>
+          </label>
+          <button class="plain" id="mute" data-icon="sound" title="Выключить звук" aria-label="Выключить звук"></button>
+          <input type="range" min="0" max="100" step="1" value="40" id="volume" aria-label="Громкость">
+        </div>
+      </section>
+    </aside>
+  </article>
+</main>
+<div role="main" id="welcome" aria-label="Музыкальная открытка" hidden>
+  <div class="letterShell">
+    <div class="letterTop"><h1>NEXUS</h1><span>Музыкальная открытка</span></div>
+    <canvas id="postImage" width="32" height="24" role="img" aria-label="Первый кадр рисунка"></canvas>
+    <p id="caption"></p>
+    <div class="letterKeys">
+      <button id="enjoy" class="primary" data-icon="play">Со звуком</button>
+      <button id="silent" data-icon="mute">Без звука</button>
+      <button id="edit" class="plain" data-icon="brush">В редактор</button>
+    </div>
+  </div>
+</div>
+<div id="cinemaControls" hidden>
+  <button id="return" data-icon="back">К рисунку</button>
+  <button id="film" data-icon="pause" aria-label="Остановить показ"></button>
+  <button id="audio" data-icon="sound" aria-label="Включить музыку"></button>
+  <button id="fullscreen" data-icon="wide" aria-label="На весь экран"></button>
+</div>
+<dialog id="modal" aria-labelledby="modalHeading">
+  <div class="bar"><h2 id="modalHeading"></h2><button class="plain" id="close" data-icon="close" aria-label="Закрыть"></button></div>
+  <div id="start" hidden>
+    <button class="entry" id="choose" data-icon="open">Выбрать файл<span>NXA · NXM · NXV</span></button>
+    <button class="entry" id="blank" data-icon="new">Чистый холст<span>4 кадра</span></button>
+    <button class="entry" id="lake" data-icon="mountain">У озера<span>Образец</span></button>
+    <p>Перетащи рисунок, музыку или открытку в окно. Файлы остаются на твоём устройстве.</p>
+  </div>
+  <div id="output" hidden>
+    <button id="letter" class="entry" data-icon="letter">Открытка<span>NXV · HTML</span></button>
+    <button id="gif" class="entry" data-icon="film">Анимация<span>GIF</span></button>
+    <button id="png" class="entry" data-icon="mountain">Текущий кадр<span>PNG</span></button>
+    <button id="wav" class="entry" data-icon="sound">Стереозапись<span>WAV</span></button>
+    <button id="nxm" class="entry" data-icon="music">Партитура F8<span>NXM</span></button>
+    <p>В GIF сохраняются четыре кадра без звука. Кнопка «Сохранить» выгружает редактируемый рисунок для NEXUS.</p>
+  </div>
+  <form id="compose" hidden>
+    <label for="message">Подпись до 48 знаков</label>
+    <input id="message" type="text" maxlength="48" autocomplete="off" placeholder="Напиши пару слов">
+    <p id="enclosed"></p>
+    <button class="entry" id="nxv" data-icon="save" type="submit">Для NEXUS<span>NXV</span></button>
+    <button class="entry" id="page" data-icon="export" type="submit">Для браузера<span>HTML</span></button>
+    <p>Оба файла содержат рисунок и музыку. HTML можно открыть без установки программ.</p>
+    <p id="composeError" role="alert" hidden></p>
+  </form>
+  <form id="naming" hidden>
+    <label for="title">Имя в Home</label>
+    <div><input id="title" type="text" required maxlength="19" pattern="[A-Za-z0-9_\-][A-Za-z0-9_.\-]{0,18}" autocomplete="off" spellcheck="false"><span>.nxa</span></div>
+    <p>До 19 символов. Латинские буквы, цифры, дефис, точка внутри имени и подчёркивание.</p>
+    <button class="primary">Готово</button>
+  </form>
+  <div id="unsaved" hidden>
+    <p>В рисунке остались изменения. Можно сохранить его, а затем открыть другой.</p>
+    <button class="entry" id="keep" data-icon="save">Сохранить и открыть</button>
+    <button class="entry" id="discard" data-icon="open">Открыть без сохранения</button>
+    <button class="entry" id="cancel" data-icon="back">Остаться в редакторе</button>
+  </div>
+  <div id="guide" hidden>
+    <p>Выбери цвет и рисуй на холсте. Четыре кадра образуют петлю. «Копия» заменяет следующий кадр выбранным. Отменить или вернуть можно последнее действие.</p>
+    <dl>
+      <dt>Показ и кинозал</dt><dd>Пробел · B</dd>
+      <dt>Соседний кадр</dt><dd>← →</dd>
+      <dt>Кисть и пипетка</dt><dd>K · I</dd>
+      <dt>Цвет и зеркало</dt><dd>1–8 · M</dd>
+      <dt>Сетка и прошлый кадр</dt><dd>G · O</dd>
+      <dt>Копия и отмена</dt><dd>Ctrl+D · Ctrl+Z</dd>
+      <dt>Сменить темп показа</dt><dd>T</dd>
+      <dt>Музыка</dt><dd>F9</dd>
+      <dt>Сохранить NXA</dt><dd>Ctrl+S</dd>
+    </dl>
+    <p>Когда холст в фокусе, стрелки двигают кисть, Enter ставит точку. В ритмическом режиме каждый кадр длится одну долю звучащей музыки.</p>
+  </div>
+</dialog>
+<input id="import" type="file" accept=".nxa,.nxm,.nxv" hidden>
+<div id="drop" hidden>Открыть рисунок или музыку</div>
+<div class="toast" id="status" role="status" hidden></div>
+<div class="toast error" id="error" role="alert" hidden></div>
+<noscript>Для запуска «Витража» включи JavaScript и открой файл заново.</noscript>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>
