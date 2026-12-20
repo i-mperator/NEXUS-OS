@@ -1,29 +1,60 @@
-# NEXUS OS
+# ![NEXUS OS](docs/images/dawn.webp)
 
-NEXUS OS is an experimental x86-64 operating system for QEMU. It boots its own kernel, runs user programs and provides a desktop with a text editor, a guest NEX compiler, interactive graphics and music tools.
+<p align="center">
+  <strong>NEXUS OS is an experimental x86-64 operating system for QEMU.</strong><br>
+  Write a melody in <a href="https://github.com/i-mperator/NEX">NEX</a>, preview it in the editor and watch the desktop respond to the music.
+</p>
 
-![NEXUS desktop in QEMU with the Pulse scene, music controls and the application dock](docs/images/pulse.png)
+<p align="center">
+  <a href="#boot-the-desktop"><strong>Quick&nbsp;start</strong></a> &nbsp;·&nbsp;
+  <a href="#explore-the-desktop">Desktop&nbsp;tour</a> &nbsp;·&nbsp;
+  <a href="docs/NEX.md">Guest&nbsp;compiler</a> &nbsp;·&nbsp;
+  <a href="docs/architecture.md">Architecture</a> &nbsp;·&nbsp;
+  <a href="https://github.com/i-mperator/NEX">NEX&nbsp;↗</a>
+</p>
 
-The Pulse scene above was captured from the guest with `tests/os_ambient.py`. Its source is [examples/pulse.nex](examples/pulse.nex). The desktop currently uses a mixture of Russian and English.
+<p align="center">
+  <a href="docs/images/pulse.png"><img src="docs/images/pulse.png" width="49%" alt="Pulse running as the desktop wallpaper with a bright orange ringed planet above the lake"></a>
+  <a href="docs/images/sketch-music.png"><img src="docs/images/sketch-music.png" width="49%" alt="Notes showing the NEX source of Polar beside a preview of the score at 76 BPM"></a>
+  <br>
+  <sub>Captured in QEMU · <a href="examples/pulse.nex">Pulse</a> on the desktop and <a href="https://github.com/i-mperator/NEX/blob/main/examples/polar.nex">Polar</a> in the editor. Select a screenshot to enlarge it.</sub>
+</p>
 
-## Start a disposable session
+## Boot the desktop
 
-**From an extracted OS kit**, open the directory containing `nexus`. On Linux, with Bash, QEMU x86 and SeaBIOS installed, run
-
-```sh
-bash nexus --demo --serial --silent
-```
-
-**From source**, use a matching [NEX](https://github.com/i-mperator/NEX) checkout alongside this one or point `NEX_ROOT` at an extracted SDK. The [setup guide](docs/getting-started.md) lists the required tools and explains how to check the pinned version.
+For a source build, use **Linux x86-64**, the [build tools and QEMU packages](docs/getting-started.md#source-prerequisites), and a matching [NEX checkout](https://github.com/i-mperator/NEX) in `../nex`. Run these commands from the OS repository root.
 
 ```sh
 export NEX_ROOT=../nex
 make -j1 verify-sdk
 make -j1 os
-./nexus --demo --serial --silent
+./nexus --demo
 ```
 
-At the guest prompt, enter one command at a time.
+You can also point `NEX_ROOT` at an [extracted SDK](docs/getting-started.md#locate-nex). For a silent desktop, use `./nexus --demo --silent`.
+
+**Already have an extracted OS kit?** Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots with Bash, QEMU x86 and SeaBIOS. A graphical session needs a display backend. No compiler or Node.js installation is required.
+
+> [!NOTE]
+> `--demo` keeps guest writes temporary. Without it, the launcher can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md#persistent-storage).
+
+## Explore the desktop
+
+<p align="center">
+  <a href="docs/images/beacons.png"><img src="docs/images/beacons.png" width="49%" alt="Beacons running in the Scene window with a boat on a canal beneath a ringed planet"></a>
+  <a href="docs/images/glass-studio.png"><img src="docs/images/glass-studio.png" width="49%" alt="NEX Studio previewing a four-frame Vitrazh drawing with color swatches and tools"></a>
+</p>
+
+| Try | Inside the guest |
+| --- | --- |
+| [Beacons](examples/beacons.nex) | Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, type `bea` and press <kbd>Enter</kbd>. Steer with the arrow keys. |
+| [Vitrazh](examples/glass.nex) | Search for `glass`. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> to duplicate a frame before drawing. |
+| [Pulse](examples/pulse.nex) | With audio available, open Music with <kbd>F8</kbd>, press <kbd>A</kbd> for the album, then <kbd>V</kbd> to put Pulse on the desktop. |
+| [Source library](docs/OS.md#your-first-session) | Press <kbd>F12</kbd> to browse the built-in programs. In search, use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to open a matching source file in Notes. |
+
+## Compile inside the guest
+
+Open Terminal on the desktop. On a headless host, start a serial session with `./nexus --demo --serial --silent` instead. At the guest prompt, wait for each result before entering the next command.
 
 ```text
 build fib.nex 10
@@ -31,34 +62,33 @@ run fib.elf 12
 off
 ```
 
-Expect `55` and `144`. For a graphical session, use `./nexus --demo --silent`. Try Ctrl+K and search for `glass`. With audio available, leave off `--silent`, then use F8 followed by V for the music-responsive desktop.
+The guest compiler builds `fib.elf` and evaluates Fibonacci at `10`, returning **`55`**. The second command reuses that executable and returns **`144`**. The last command shuts down the guest.
 
-Demo changes are temporary. Running without `--demo` can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md).
+The [guest compiler](os/apps/nexc.c) emits executables for the NEXUS loader. The separate [NEX toolchain](https://github.com/i-mperator/NEX) supplies the host compiler and shared sources, including the audio mixer. The build checks the SDK against [`nex.lock`](nex.lock) before using it. See [how the projects fit together](docs/integration.md).
 
-## How the projects fit together
+## Build and test
 
-The [NEX toolchain](https://github.com/i-mperator/NEX) compiles shared source programs, including the audio mixer. The OS build verifies the NEX SDK against [nex.lock](nex.lock), then consumes the checked bytes from its build directory. The guest compiler in [os/apps](os/apps) emits programs for NEXUS OS. A prebuilt OS kit boots without Node.js.
-
-| Target | Purpose |
-|---|---|
+| Target | What it does |
+| --- | --- |
 | `make -j1 os` | Build the desktop image at `build/os.img`. |
 | `make -j1 test` | Run the application and ECHO JavaScript suites. |
-| `make -j1 test-os` | Exercise the guest in QEMU, including the NEX compiler, Home volumes and media. |
+| `make -j1 test-os` | Exercise the guest compiler, Home volumes, graphics and music in QEMU. |
 | `make -j1 test-boot` | Compare the two visual endpoints of the separate ECHO experiment. |
 | `make -j1 test-sdk test-packages` | Check SDK validation, portable boot, distribution contents and an isolated ECHO rebuild. |
 | `make -j1 os-zip` | Assemble a portable kit in `build/NEXUS-OS.zip`. |
 
 ## Scope
 
-This is a pre-release system with a single-CPU, BIOS-based QEMU target. Hardware support is narrow. Home limits files to 8,192 bytes. Some desktop services run in the kernel. Use disposable data for experiments. There is no production deployment or general hardware support claim.
+This pre-release system targets one virtual CPU and a BIOS boot path in QEMU. The interface mixes Russian and English. Home files are limited to 8,192 bytes. Some desktop services run in the kernel. Use disposable data and trusted programs. General hardware support and production use are outside the current scope.
 
-The original [ECHO experiment](docs/echo.md) has its own boot image and offline Studio. Its `build/nexus.img` is separate from the desktop image.
+The original [ECHO experiment](docs/echo.md) has its own boot image, `build/nexus.img`, and an offline Studio. Use `build/os.img` for the desktop.
 
-## Documentation
+## Explore the project
 
-- [Setup and build](docs/getting-started.md), [desktop and storage](docs/OS.md), [programming in the guest](docs/NEX.md)
-- [Architecture and components](docs/architecture.md), [NEX compatibility](docs/integration.md), [formats and limits](docs/formats.md)
-- [Development and testing](docs/development.md), [release process](docs/releases.md), [changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md), [security](SECURITY.md), [code of conduct](CODE_OF_CONDUCT.md)
+- **Learn** · [Setup and build](docs/getting-started.md) · [Desktop and storage](docs/OS.md) · [Programming in the guest](docs/NEX.md)
+- **Build** · [Architecture](docs/architecture.md) · [NEX compatibility](docs/integration.md) · [Formats and limits](docs/formats.md)
+- **Develop** · [Developer guide](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Release process](docs/releases.md) · [Changelog](CHANGELOG.md)
 
-See the [Apache License 2.0](LICENSE) and [third-party notices](THIRD_PARTY.md), including the terms for the font atlas.
+[Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Apache 2.0](LICENSE) · [Third-party notices](THIRD_PARTY.md)
+
+[![Explore the NEX language](docs/images/language.webp)](https://github.com/i-mperator/NEX#run-your-first-program)
