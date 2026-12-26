@@ -39,17 +39,25 @@ def expect_canvas(guest, index, previous):
     frame = frames[index*stride:(index+1)*stride]
     pixels, colors = frame[:-48], frame[-48:]
     expected = zlib.crc32(pixels)
-    deadline = time.monotonic() + 3
+    deadline = time.monotonic() + 4
     while True:
         n, crc = canvas(guest)
-        if n > previous and crc == expected:
+        if n > previous:
             break
-        assert time.monotonic() < deadline, (index, n, hex(crc), hex(expected))
+        assert time.monotonic() < deadline, ('no new frame', index, n)
         time.sleep(.04)
+    # A presentation is atomic. Never retry a key or skip a wrong canvas.
+    assert n == previous+1, ('unexpected frame', index, n, previous)
+    assert crc == expected, ('wrong pixels', index, hex(crc), hex(expected))
+
+    # stage_swap updates the canvas before requesting a desktop repaint.
+    # QMP may still see the previous framebuffer until the compositor runs.
+    name = ('relay', 'relay-solved')[index] if index < 2 else f'relay-{index}'
+    check_surface(guest, pixels, colors, name, settle=3)
     if index < 2:
         time.sleep(.18)
-        assert canvas(guest) == (n, crc), 'idle puzzle kept updating'
-        check_surface(guest, pixels, colors, ('relay', 'relay-solved')[index])
+        check_surface(guest, pixels, colors, name)
+    assert canvas(guest) == (n, crc), 'idle puzzle kept updating'
     return n
 
 
@@ -67,7 +75,7 @@ with tempfile.TemporaryDirectory() as tmp:
         count = 0
         for index, key in enumerate(keys):
             if key:
-                g.key(key)
+                g.key(key, hold=75)
             count = expect_canvas(g, index, count)
         g.key('q')
         g.expect('KILL pid=2')

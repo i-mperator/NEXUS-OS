@@ -52,6 +52,7 @@ build/os/fib.nex.o build/os/orbit.nex.o build/os/echo.nex.o: $(NEXC) | build/os
 build/os/fib.elf: build/os/fib.nex.o
 
 ROM_SOURCES := $(SDK)/examples/orbit.nex $(SDK)/examples/lens.nex $(SDK)/examples/fib.nex $(SDK)/examples/eclipse.nex examples/dunes.nex $(SDK)/examples/polar.nex $(SDK)/examples/rain.nex examples/beacons.nex examples/pulse.nex $(SDK)/examples/stats.nex $(SDK)/examples/tidy.nex $(SDK)/examples/caps.nex $(SDK)/examples/calc.nex
+ROM_SOURCES += $(SDK)/examples/histogram.nex
 ROM_SOURCES += examples/harp.nex examples/harmony.nex $(SDK)/examples/ask.nex $(SDK)/examples/reply.nex
 ROM_SOURCES += $(SDK)/examples/garden.nex $(SDK)/examples/relay.nex $(SDK)/examples/koi.nex examples/glass.nex examples/haven.nex examples/homeward.nex
 
@@ -139,6 +140,7 @@ test-os: os
 	python3 tests/os_text.py
 	python3 tests/os_filters.py
 	python3 tests/os_workshop.py
+	python3 tests/os_histogram.py
 	python3 tests/os_calc.py
 	python3 tests/os_quick.py
 	python3 tests/os_sketch.py

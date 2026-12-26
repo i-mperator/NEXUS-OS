@@ -32,16 +32,24 @@ def compare(g, source, seed=0, when=-1, keys=0):
     return n
 
 
-def check_surface(guest, pixels, colors, name):
-    """Compare every RGB pixel of the guest's 4x canvas with a host frame."""
+def check_surface(guest, pixels, colors, name, *, settle=0):
+    """Wait for one complete 4x RGB frame. A moving scene gets one snapshot."""
     assert len(pixels) == 160 * 96 and 3 * max(pixels) + 3 <= len(colors)
-    assert guest.screenshot(f'build/os/{name}.png') == (1024, 768)
-    rgb = Path(guest.temp.name, 'screen.ppm').read_bytes().split(b'\n', 3)[3]
-    for y in range(96):
-        row = b''.join(colors[i*3:i*3+3]*4 for i in pixels[y*160:y*160+160])
-        for offset in range(4):
-            start = ((178 + y*4 + offset)*1024 + 189)*3
-            assert row == rgb[start:start+len(row)], (name, y, offset)
+    rows = [b''.join(colors[i*3:i*3+3]*4 for i in pixels[a:a+160])
+            for a in range(0, len(pixels), 160)]
+    deadline = time.monotonic() + settle
+    while True:
+        assert guest.screenshot(f'build/os/{name}.png') == (1024, 768)
+        rgb = Path(guest.temp.name, 'screen.ppm').read_bytes().split(b'\n', 3)[3]
+        for y in range(4*len(rows)):
+            start = ((178+y)*1024+189)*3
+            row = rows[y//4]
+            if row != rgb[start:start+len(row)]:
+                break
+        else:
+            return
+        assert time.monotonic() < deadline, (name, y//4, y%4)
+        time.sleep(.05)
 
 
 def free(g):

@@ -55,6 +55,7 @@ Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots
 | [Pulse](examples/pulse.nex) | With audio available, open Music with <kbd>F8</kbd>, press <kbd>A</kbd> for the album, then <kbd>V</kbd> to put Pulse on the desktop. |
 | [Koi Pond](docs/OS.md#koi-pond) | Search for `koi` and drag across the water. Use <kbd>Space</kbd> for sunset, <kbd>Enter</kbd> for rain and <kbd>B</kbd> for live wallpaper. |
 | [Relay](docs/OS.md#relay) | Search for `relay`. Light all 16 cells by switching whole rows and columns. Press <kbd>Enter</kbd> for a hint. |
+| [Byte counts](docs/OS.md#inspect-a-document) | Press <kbd>F12</kbd> and <kbd>Tab</kbd>. Choose **Частоты байтов** to inspect a Home file. <kbd>H</kbd> switches to HEX. |
 | [Source library](docs/OS.md#your-first-session) | Press <kbd>F12</kbd> to browse the built-in programs. In search, use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to open a matching source file in Notes. |
 
 ## Compile inside the guest

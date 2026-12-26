@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Byte counts and HEX previews](docs/OS.md#inspect-a-document) in the filter workshop. The terminal prints a summary or saves the same 512-byte table as NEX.
+
 - [Koi Pond](docs/OS.md#koi-pond) in the F12 library, search and live desktop. The scene uses the locked NEX source and reacts to eight music voices.
 
 - [Fixed-size arrays in packed records](docs/NEX.md#count-bytes-with-an-array) in the guest compiler, including `countof`, checked indexing and editor diagnostics.

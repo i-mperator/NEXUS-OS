@@ -39,7 +39,7 @@ The first call returns 4 and the second returns 0. [Compass](https://github.com/
 
 ## Count bytes with an array
 
-From a built OS source checkout, start a temporary Home with the [histogram filter](https://github.com/i-mperator/NEX/blob/main/examples/histogram.nex) from the locked SDK.
+Try the [built-in histogram](OS.md#inspect-a-document) first to see the graph. To experiment with the source in a built OS checkout, start a temporary Home with the [histogram filter](https://github.com/i-mperator/NEX/blob/main/examples/histogram.nex) from the locked SDK.
 
 ```sh
 bash nexus --try build/sdk/examples/histogram.nex --serial --silent

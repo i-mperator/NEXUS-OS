@@ -72,7 +72,7 @@ jobs:
     env:
       NEX_ROOT: ${{ github.workspace }}/nex
       # Reviewed NEX source for nex.lock. Update both in the same change.
-      NEX_REVISION: "9de233c9cceb43c521ed4ba6b1a56dc5a5c63fc55cd61c4d902940803f04d3a4"
+      NEX_REVISION: "1f13528a77ac77e50f3edc6df2224152ff8f4870982cd775e1adcf34b93db703"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -125,8 +125,8 @@ jobs:
         run: |
           set -o pipefail
           if ! make -j1 test-os 2>&1 | tee "$RUNNER_TEMP/guest.log"; then
-            # Surface only the outer test location. Serial output can contain user data.
-            sed -nE 's#^  File "[^"]*/nexus-os/(tests/[a-zA-Z0-9_]+\.py)", line ([0-9]+), in <module>$#::error file=\1,line=\2::Guest test failed here. See the job log for details.#p' "$RUNNER_TEMP/guest.log"
+            # Expose test file locations only. Serial output can contain user data.
+            sed -nE 's#^  File "[^"]*/nexus-os/(tests/[a-zA-Z0-9_]+\.py)", line ([0-9]+), in (<module>|[a-zA-Z0-9_]+)$#::error file=\1,line=\2::Guest test failed here. See the job log for details.#p' "$RUNNER_TEMP/guest.log" | sort -u | sed -n '1,10p'
             exit 1
           fi
       - name: Save guest screenshots from the temporary test disk
@@ -142,6 +142,8 @@ jobs:
             nexus-os/build/os/koi.png
             nexus-os/build/os/koi-sunset.png
             nexus-os/build/os/koi-desktop.png
+            nexus-os/build/os/histogram.png
+            nexus-os/build/os/hex.png
           retention-days: 7
           if-no-files-found: error
       - name: Test extracted distributions

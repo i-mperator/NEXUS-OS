@@ -1,9 +1,10 @@
 #include "build.h"
 #include "filter.h"
+#include "histogram.h"
 #include "document.h"
 
 _Static_assert(FILE_SIZE==DOCUMENT_SIZE,"Home and document ABI");
-enum Destination {TERMINAL,CREATE,REPORT,EDIT,PREVIEW};
+enum Destination {TERMINAL,COUNTS,CREATE,REPORT,EDIT,PREVIEW};
 typedef struct FilterJob {
     enum Destination dest;
     FilterPreview *preview;
@@ -72,13 +73,14 @@ static const char *launch(const char *program,const void *data,unsigned len,
     }
     const Resource *source=NULL;
     bool executable=extension(program,".elf");
-    if (same(program,"stats") || same(program,"tidy") || same(program,"caps") || same(program,"calc")) {
+    if (same(program,"stats") || same(program,"tidy") || same(program,"caps") ||
+        same(program,"calc") || same(program,"histogram")) {
         char file[NAME_SIZE];
         fmt(file,sizeof(file),"%s.nex",program);
         source=rom_find(ROM_SOURCE,file);
         if (!source) return "built-in unavailable";
     } else if ((!executable && !extension(program,".nex")) || fs_find(program)<0)
-        return "expected stats, tidy, caps, calc, a .nex source or an .elf";
+        return "expected stats, tidy, caps, calc, histogram, a .nex source or an .elf";
     FilterJob *job=pages(JOB_PAGES);
     if (!job) return "out of memory";
     job->dest=dest;
@@ -117,7 +119,8 @@ const char *filter_calculate(FilterPreview *target,const char *expression) {
 }
 void filter_command(const char *s) {
     if (!*s || same(s,"list")) {
-        console("filter stats|tidy|caps|calc|program.nex|program.elf INPUT [OUTPUT [number]]");
+        console("filter PROGRAM INPUT [OUTPUT [number]]");
+        console("PROGRAM: stats, tidy, caps, calc, histogram, file.nex or file.elf");
         console("Use '-' for a terminal preview. Output must be a new name.");
         return;
     }
@@ -130,8 +133,9 @@ void filter_command(const char *s) {
     }
     int index=fs_find(input);
     if (index<0) {console("filter: no such input");return;}
-    const char *err=launch(program,fs_data(index),fs_info(index)->size,
-                           same(output,"-")?TERMINAL:CREATE,output,arg,NULL);
+    enum Destination dest=CREATE;
+    if (same(output,"-")) dest=same(program,"histogram")?COUNTS:TERMINAL;
+    const char *err=launch(program,fs_data(index),fs_info(index)->size,dest,output,arg,NULL);
     if (err) print("filter: %s",err);
 }
 void filter_note(bool report) {
@@ -162,6 +166,10 @@ static const char *apply(FilterJob *job,const char *text,unsigned n) {
         print("filter saved %s (%u bytes)",job->name,n);
     } else if (job->dest==PREVIEW) {
         deliver(job,(const uint8_t *)text,n);
+    } else if (job->dest==COUNTS) {
+        if (n!=HISTOGRAM_BYTES) return "invalid histogram";
+        Histogram h=histogram_summary(text);
+        print("histogram distinct=%u peak=%u count=%u",h.distinct,h.peak,h.count);
     } else if (job->dest==TERMINAL) {
         console_bytes((const uint8_t *)text,n);
     } else {

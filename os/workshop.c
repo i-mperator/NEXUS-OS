@@ -1,5 +1,6 @@
 #include "workshop.h"
 #include "filter.h"
+#include "histogram.h"
 #include "editor.h"
 
 static const struct {const char *id,*title;Color color;} tools[]={
@@ -7,16 +8,27 @@ static const struct {const char *id,*title;Color color;} tools[]={
     {"tidy","Концы строк",BLUE},
     {"caps","Заглавные буквы",AMBER},
     {"calc","Калькулятор",0xc7a3ff},
+    {"histogram","Частоты байтов",0x6ad9e3},
 };
-enum {CUSTOM=COUNT(tools),COLS=36,ROWS=11,TOP=68,STEP=36};
+enum {
+    CUSTOM=COUNT(tools),COLS=36,ROWS=11,TOP=68,STEP=36,CUSTOM_TOP=TOP+STEP*CUSTOM,
+    VIEW_X=354,PLOT_X=45,PLOT_Y=158,PLOT_HEIGHT=112,BYTES_PER_ROW=8
+};
 typedef struct {char data[FILE_SIZE+1];unsigned len;} Bytes;
 static struct {
     File input,source;
     int tool,page;
-    unsigned arg;
+    unsigned arg,selected;
+    Histogram summary;
     Bytes before,after;
-    bool ready,output,failed;
+    bool ready,output,failed,hex;
 } state;
+static bool histogram_tool(void) {
+    return state.tool<CUSTOM && same(tools[state.tool].id,"histogram");
+}
+static bool graph(void) {
+    return state.output && !state.hex && histogram_tool() && state.after.len==HISTOGRAM_BYTES;
+}
 static void receive(const uint8_t *bytes,unsigned n) {
     state.page=0;
     state.failed=!bytes;
@@ -25,6 +37,10 @@ static void receive(const uint8_t *bytes,unsigned n) {
         memcpy(state.after.data,bytes,n);
         state.after.data[n]=0;
         state.after.len=n;
+        if (histogram_tool() && n==HISTOGRAM_BYTES) {
+            state.summary=histogram_summary(state.after.data);
+            state.selected=state.summary.peak;
+        }
     }
     repaint_app(LIBRARY);
 }
@@ -32,7 +48,7 @@ static FilterPreview preview={.receive=receive};
 static void reset(void) {
     if (preview.pid) kill_task(preview.pid);
     state.page=0;
-    state.ready=state.output=state.failed=false;
+    state.ready=state.output=state.failed=state.hex=false;
 }
 static bool extension(const File *file,const char *suffix) {
     unsigned n=strlen(file->name);
@@ -110,7 +126,8 @@ static void save_as(void) {
     char name[FILE_NAME];
     const char *stem=state.tool==CUSTOM?"result":tools[state.tool].id;
     unsigned i=0;
-    do {fmt(name,sizeof(name),"%s%u.txt",stem,++i);} while (fs_find(name)>=0);
+    const char *suffix=histogram_tool()?"bin":"txt";
+    do {fmt(name,sizeof(name),"%s%u.%s",stem,++i,suffix);} while (fs_find(name)>=0);
     filename_begin(LIBRARY,"Сохранить результат",name,save);
 }
 static void choose(int id) {
@@ -128,8 +145,15 @@ void workshop_key(int code) {
         case KEY_END: choose(CUSTOM);break;
         case KEY_LEFT: case KEY_RIGHT: select_file(false,code==KEY_LEFT?-1:1);break;
         case '[': case ']': choose(CUSTOM);select_file(true,code=='['?-1:1);break;
-        case KEY_PGUP: state.page=max(0,state.page-1);break;
-        case KEY_PGDN: state.page++;break;
+        case KEY_PGUP:
+            if (graph()) {if (state.selected) state.selected--;}
+            else state.page=max(0,state.page-1);
+            break;
+        case KEY_PGDN:
+            if (graph()) {if (state.selected<BIN_COUNT-1) state.selected++;}
+            else if (state.page<FILE_SIZE) state.page++;
+            break;
+        case 'h': state.hex=!state.hex;state.page=0;break;
         case 13: run();break;
         case 32:
             if (state.ready) {state.output=!state.output;state.page=0;}
@@ -154,19 +178,23 @@ void workshop_key(int code) {
 }
 void workshop_click(int x,int y) {
     if (x>=18 && x<316) {
-        if (y>=TOP && y<TOP+STEP*CUSTOM) choose((y-TOP)/STEP);
-        if (y>=TOP+STEP*CUSTOM && y<273) {
+        if (y>=TOP && y<CUSTOM_TOP) choose((y-TOP)/STEP);
+        if (y>=CUSTOM_TOP && y<CUSTOM_TOP+59) {
             choose(CUSTOM);
-            if (y>=236 && x<63) workshop_key('[');
-            if (y>=236 && x>=272) workshop_key(']');
+            if (y>=CUSTOM_TOP+22 && x<63) workshop_key('[');
+            if (y>=CUSTOM_TOP+22 && x>=272) workshop_key(']');
         }
-        if (y>=321 && y<353) {
+        if (y>=331 && y<363) {
             if (x<63) workshop_key(KEY_LEFT);
             if (x>=272) workshop_key(KEY_RIGHT);
         }
         if (y>=394 && y<426) workshop_key(x<146?'e':13);
     }
-    if (x>=354 && x<700) {
+    if (x>=VIEW_X && x<VIEW_X+346) {
+        if (x>=VIEW_X+166 && x<VIEW_X+250 && y>=61 && y<93) workshop_key('h');
+        int bin=x-VIEW_X-PLOT_X;
+        if (graph() && bin>=0 && bin<BIN_COUNT && y>=PLOT_Y && y<PLOT_Y+PLOT_HEIGHT)
+            state.selected=bin;
         if (y>=345 && y<377) {
             if (x<400) workshop_key(KEY_PGUP);
             if (x>=654) workshop_key(KEY_PGDN);
@@ -177,6 +205,19 @@ void workshop_click(int x,int y) {
 /* One screen row holds 36 code points. A zero in a binary file is data,
  * not a terminator. CRLF takes one line and the last byte may be UTF-8. */
 static unsigned row(const Bytes *b,unsigned start,char *line) {
+    if (state.hex) {
+        static const char digits[]="0123456789ABCDEF";
+        fmt(line,COLS+1,"%04x ",start);
+        unsigned at=5;
+        for (unsigned j=0;j<BYTES_PER_ROW && start<b->len;j++) {
+            unsigned byte=(uint8_t)b->data[start++];
+            line[at++]=' ';
+            line[at++]=digits[byte>>4];
+            line[at++]=digits[byte&15];
+        }
+        line[at]=0;
+        return start;
+    }
     const char *p=b->data+start,*end=b->data+b->len;
     unsigned n=0;
     for (unsigned col=0;col<COLS && p<end && *p!='\n' && *p!='\r';col++) {
@@ -190,23 +231,62 @@ static unsigned row(const Bytes *b,unsigned start,char *line) {
     line[n]=0;
     return p-b->data;
 }
+static void plot(int x,int y) {
+    char line[80];
+    Histogram h=state.summary;
+    unsigned k=state.selected;
+    unsigned value=bin_count(state.after.data,k);
+    char glyph[]={k>=33 && k<127?(char)k:0,0};
+    fmt(line,sizeof(line),"0x%02x   %s",k,glyph);
+    text(x+20,y+116,MONO,AMBER,line);
+    fmt(line,sizeof(line),"Повторов   %u",value);
+    text(x+325-text_width(BODY,line),y+116,BODY,INK,line);
+
+    int left=x+PLOT_X,base=y+PLOT_Y+PLOT_HEIGHT;
+    for (int j=0;j<=4;j++) box(left,base-j*PLOT_HEIGHT/4,BIN_COUNT,1,0x243045);
+    box(left+k,base-PLOT_HEIGHT,1,PLOT_HEIGHT,0x654730);
+    for (unsigned i=0;i<BIN_COUNT;i++) {
+        unsigned n=bin_count(state.after.data,i);
+        if (!n) continue;
+        int height=(n*PLOT_HEIGHT+h.count-1)/h.count;
+        Color color=i==k?AMBER:i>=32 && i<127?MINT:BLUE;
+        box(left+i,base-height,1,height,color);
+    }
+    box(left+k-2,base,5,3,AMBER);
+    for (unsigned i=0;i<=4;i++) {
+        unsigned n=i<4?i*64:255;
+        fmt(line,sizeof(line),"%02x",n);
+        center(left+n,base+6,SMALL,MUTED,line);
+    }
+    fmt(line,sizeof(line),"Разных   %u      Максимум   %u",h.distinct,h.count);
+    center(x+173,y+305,SMALL,MUTED,line);
+}
 static void display(int x,int y) {
     const Bytes *b=state.output?&state.after:&state.before;
     char line[4*COLS+1];
     unsigned at=0,start=0;
     int total=0;
-    do {
-        if (total<=state.page) start=at;
-        for (int j=0;j<ROWS && at<b->len;j++) at=row(b,at,line);
-        total++;
-    } while (at<b->len);
+    if (graph()) total=1;
+    else if (state.hex) {
+        unsigned span=BYTES_PER_ROW*ROWS;
+        total=b->len?1+(b->len-1)/span:1;
+        start=span*min(state.page,total-1);
+    } else {
+        do {
+            if (total<=state.page) start=at;
+            for (int j=0;j<ROWS && at<b->len;j++) at=row(b,at,line);
+            total++;
+        } while (at<b->len);
+    }
     state.page=min(state.page,total-1);
     Color color=state.output?MINT:BLUE;
     text(x,y+68,BODY,color,state.output?"Результат":"Исходный файл");
+    button(x+166,y+61,84,"HEX  H",state.hex);
     fmt(line,sizeof(line),"%u Б",b->len);
     text(x+346-text_width(BODY,line),y+68,BODY,MUTED,line);
     roundbox(x-5,y+99,356,236,9,BLACK);
-    for (int j=0;j<ROWS && start<b->len;j++) {
+    if (graph()) plot(x,y);
+    else for (int j=0;j<ROWS && start<b->len;j++) {
         start=row(b,start,line);
         text(x+10,y+107+20*j,MONO,INK,line);
     }
@@ -215,6 +295,7 @@ static void display(int x,int y) {
     button(x+300,y+345,46,"↓",false);
     if (preview.pid) fmt(line,sizeof(line),"Обработка   /   PID %u",preview.pid);
     else if (state.failed) copystr(line,sizeof(line),"Нет результата. См. F1");
+    else if (graph()) fmt(line,sizeof(line),"Байт   %u / 255",state.selected);
     else fmt(line,sizeof(line),"Страница %u / %u",state.page+1,total);
     center(x+173,y+353,SMALL,state.failed?RED:MUTED,line);
     if (state.ready) {
@@ -239,19 +320,18 @@ void workshop_draw(int x,int y,int h) {
         text(x+303-text_width(SMALL,buf),py+9,SMALL,MUTED,buf);
     }
     bool custom=state.tool==CUSTOM;
-    if (custom) roundbox(x+18,y+212,298,61,9,0x263445);
+    if (custom) roundbox(x+18,y+CUSTOM_TOP,298,59,9,0x263445);
     fmt(buf,sizeof(buf),"Своя .nex     [  ]       n = %u",state.arg);
-    text(x+29,y+216,SMALL,custom?MINT:MUTED,buf);
-    selector(x,y+236,state.source.name);
-    box(x+24,y+284,286,1,EDGE);
-    text(x+29,y+296,SMALL,MUTED,"Документ из Home");
-    selector(x,y+321,state.input.name);
-    if (custom) text(x+29,y+361,SMALL,MUTED,"Число   0–9        Стереть   Backspace");
+    text(x+29,y+CUSTOM_TOP+3,SMALL,custom?MINT:MUTED,buf);
+    selector(x,y+CUSTOM_TOP+22,state.source.name);
+    text(x+29,y+310,SMALL,MUTED,"Документ из Home");
+    selector(x,y+331,state.input.name);
+    if (custom) text(x+29,y+368,SMALL,MUTED,"Число   0–9        Стереть   Backspace");
     if (!custom && same(tools[state.tool].id,"calc"))
-        text(x+29,y+361,SMALL,MUTED,"Целые числа   ( )   +   -   *   /   %");
+        text(x+29,y+368,SMALL,MUTED,"Целые числа   ( )   +   -   *   /   %");
     button(x+24,y+394,114,"Код  E",false);
     button(x+146,y+394,164,preview.pid?"Стоп":"Пуск  Enter",!state.ready);
     box(x+333,y+73,1,h-134,EDGE);
-    display(x+354,y);
-    text(x+26,y+h-30,SMALL,MUTED,"↑ ↓   Программа     ← →   Файл     PgUp / PgDn   Листать     Пробел   Сравнить     S   Записать");
+    display(x+VIEW_X,y);
+    text(x+26,y+h-30,SMALL,MUTED,"↑ ↓   Фильтр     ← →   Файл     PgUp / PgDn   Листать     H   HEX     Пробел   Сравнить     S   Записать");
 }

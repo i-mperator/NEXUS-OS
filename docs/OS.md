@@ -7,6 +7,7 @@ In the portable kit, run `bash nexus --demo --silent` from the directory contain
 | Task | Control |
 |---|---|
 | Search apps and demos | Press Ctrl+K or Alt+Space. Enter `bea` and press Enter to launch Beacons. |
+| [Inspect a document](#inspect-a-document) | Press F12, then Tab. Choose a filter and a Home file. Enter starts the filter. |
 | Inspect built-in programs | F12 opens the source library. In search, Ctrl+Enter opens the matching source in Notes. |
 | Turn music on or off | F9 toggles music. F10 and F11 change volume. An audio backend is required. |
 | Play the album or a melody | In the F8 music panel, use A for album playback or H for the harp. Try the keys 1, 4, 6, 5, 3, 2, 4 and 1. |
@@ -16,6 +17,34 @@ In the portable kit, run `bash nexus --demo --silent` from the directory contain
 | Finish the session | Choose shutdown in the NEXUS menu or type `off` in the guest terminal. |
 
 The serial console is useful on a headless host. Run `bash nexus --demo --serial --silent`, enter `help`, then try `demo fib 20`. The expected result is `6765`. The [guest NEX guide](NEX.md) contains a complete programming example.
+
+## Inspect a document
+
+Use a fresh demo session for this example. In the guest terminal, run one command at a time. Wait for each filter to finish.
+
+```text
+write sample.txt BANANA
+filter histogram sample.txt
+filter histogram sample.txt counts.bin
+```
+
+The second command prints `histogram distinct=3 peak=65 count=3`. Three different bytes appear. The most frequent byte is `A` (decimal 65). Ties go to the lowest byte. For empty input, all three values are zero.
+
+The last command saves 256 little-endian `u16` counters in a new 512-byte file. It refuses to overwrite an existing destination. The built-in program comes from ROM even if a draft named `histogram.nex` exists in Home. To run your own code, supply its full name with the extension.
+
+For a graphical view, open **F12 → Tab** and choose **Частоты байтов** (Byte counts). Use Left and Right to select `sample.txt`, then press Enter. The graph starts on byte `0x41`. Press Page Down to inspect `0x42` or click a column. The graph counts encoded bytes, so one UTF-8 character may contribute to several columns.
+
+| Key | Action |
+|---|---|
+| Up / Down | Choose statistics, whitespace cleanup, uppercase, calculator, byte counts or a Home program. |
+| H | Switch between the normal preview and eight bytes per row in HEX. |
+| Page Up / Page Down | Select a byte on the graph or change the page in text and HEX views. |
+| Space | Compare the input and result. |
+| S | Save the result under an unused name. A histogram defaults to `histogram1.bin` or the next available number. |
+| E | Open the selected source in Notes. |
+| Enter | Start the filter or stop it while it is running. |
+
+A preview alone leaves Home unchanged. To create a custom filter, see [the guest example](NEX.md#count-bytes-with-an-array). The [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md#document-filters) can run the same source offline.
 
 ## A two-file program
 

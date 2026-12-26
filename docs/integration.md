@@ -6,9 +6,9 @@ NEXUS OS consumes a named set of files from [NEX](https://github.com/i-mperator/
 
 | NEXUS OS | NEX | Manifest schema | Compatibility identity |
 |---|---|---|---|
-| `0.3.0-dev.7` | `0.3.0-dev.7` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
+| `0.3.0-dev.8` | `0.3.0-dev.8` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
 
-The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `9de233c9cceb43c521ed4ba6b1a56dc5a5c63fc55cd61c4d902940803f04d3a4`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
+The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `1f13528a77ac77e50f3edc6df2224152ff8f4870982cd775e1adcf34b93db703`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
 
 This pair tracks development builds. The lock is authoritative for byte-level compatibility. A change to a source file, role or example may invalidate the lock even within the same development version.
 
@@ -29,6 +29,8 @@ An extracted `nex-sdk` directory works in place of `../nex`. [tools/sdk.py](../t
 ## Observable behavior
 
 `tests/os_sdk.py` compares each ROM library against the locked bytes. It runs the [shared vectors](https://github.com/i-mperator/NEX/blob/main/fixtures/conformance.json) through host Wasm and native guest execution, including a two-file program and its ROM dependency. The [array suite](../tests/os_arrays.py) compiles the SDK histogram and a packed view with seven storage types. It compares Wasm and native guest output with Python byte encodings. It also checks failed stores on a temporary Home disk.
+
+The [workshop test](../tests/os_histogram.py) checks the selected column and all 256 bar heights in QEMU screenshots. It compares binary files saved by the guest and the host [filter command](https://github.com/i-mperator/NEX/blob/main/docs/cli.md#filter-a-document) with independent little-endian counts. Inputs include malformed UTF-8, an empty file and 8,192 copies of the byte `0xFF`.
 
 The guest implementation resolves `@math.nex` from ROM. The integer root of 1,764 is 42.
 
