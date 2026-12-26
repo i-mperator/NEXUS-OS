@@ -25,6 +25,18 @@ run mask.elf 8
 
 The results are `1` and `0`. A single underscore can separate digits in decimal, binary or hexadecimal numbers. The compiler checks both alternatives of `condition ? yes : no`. At runtime it evaluates only the selected alternative. Use a boolean condition and either two booleans or two compatible integers.
 
+## Match an integer
+
+`match` compares one integer with up to 16 constant labels and evaluates the single selected result. Include the final `_` fallback. Try these commands in the terminal.
+
+```text
+write sides.nex fn run(n:u32)->u32 {return match(n){1=>3,2=>4,3=>6,_=>0};}
+build sides.nex 2
+run sides.elf 4
+```
+
+The first call returns 4 and the second returns 0. [Compass](https://github.com/i-mperator/NEX/blob/main/examples/compass.nex) uses `match` with direction constants from `@input.nex`. The [language guide](https://github.com/i-mperator/NEX/blob/main/docs/NEX.md#match-expressions) covers label and result types.
+
 ## Import a standard module
 
 Save the following UTF-8 text in Notes as `root.nex`. The program can also be created from the guest prompt with `write root.nex use "@math.nex"; fn run(n:u32)->u32 { return isqrt(n); }`.

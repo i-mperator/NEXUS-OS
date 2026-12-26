@@ -115,7 +115,53 @@ fn test(n:u32)->u32 {return break(n);}''',
 'fn test(n:u32)->u32{let v:u32=0;'+('while true {'*20)+'v=n;'+('break;}'*20)+'return v;}'
 
 ]
+# A second Home keeps the original fixed and generated corpus intact. Each
+# successful program needs two slots, one for source and one for the ELF.
+matches=[
+'''const Top:u32=0xffff_ffff;
+const Low:i32=match(2*2){4=>-2_147_483_648,_=>0};
+const Check:bool=match(Low){0=>false,_=>true};
+fn test(n:u32)->u32 {
+    let v:i32=match(i32(n)){0=>9,-1=>Low,Low=>-8,_=>i32(n)+2,};
+    let flag:bool=match(n){1=>Check,Top=>false,_=>n<3};
+    return u32(v)+(flag ? 1 : 2);
+}''',
+'''fn fail()->u32 {while true {} return 0;}
+fn test(n:u32)->u32 {
+    return match(n&3){
+        0=>match(n>>1){0=>77,16=>div_or(n,2,0),_=>1},
+        1=>match(n^1){0=>42,4=>3,_=>n},
+        2=>n+2,
+        3=>~n,
+        _=>fail()
+    };
+}''',
+'''fn match(n:u32)->u32 {return n+1;}
+fn test(match:u32)->u32 {return match(match);}''',
+'fn test(n:u32)->u32{return match(n){'+
+    ''.join(f'{i}=>{i+1},' for i in range(16))+'_=>100};}',
+'''fn test(n:u32)->u32 {
+    return match(n){
+        0b0=>11,0b10=>12,127=>14,128=>15,0x80000000=>17,
+        0xffffff80=>18,0xffffffff=>19,_=>n^0xff
+    };
+}''',
+]
 bad=[
+ ('fn f(n:u32)->u32{return match(n){1=>2,0b1=>3,_=>0};}','duplicate match label'),
+ ('fn f(n:u32)->u32{return match(n){n=>1,_=>0};}','unknown constant'),
+ ('fn f(n:u32)->u32{return match(n){-1=>1,_=>0};}','match label type'),
+ ('fn f(n:i32)->u32{return match(n){0x80000000=>1,_=>0};}','match label type'),
+ ('fn f()->u32{return match(false){0=>1,_=>0};}','match needs an integer'),
+ ('fn f()->u32{return match(1){_=>0};}','match needs an integer label'),
+ ('fn f()->u32{return match(1){0=>1,};}','match needs a final _ arm'),
+ ('fn f()->u32{return match(1){1=>2,_=>true};}','match arm type'),
+ ('fn f()->i32{return match(1){0=>0xffffffff,_=>-1};}','match arm type'),
+ ('fn f(n:u32)->i32{return match(n){0=>n,_=>-1};}','match arm type'),
+ ('fn f(p:buf)->buf{return match(1){1=>p,_=>p};}','match arm type'),
+ ('fn f(n:u32)->u32{return match(n){'+
+    ''.join(f'{i}=>{i},' for i in range(17))+'_=>1};}','16 labels'),
+ ('const N:u32=match(0){0=>1,_=>false};fn f()->u32{return N;}','match arm type'),
  ('fn f()->u32{return 1 ? 2 : 3;}','expected bool'),
  ('fn f()->u32{return true ? 1 : false;}','choice needs'),
  ('fn f(x:u32)->i32{return false ? x : -1;}','choice needs'),
@@ -188,9 +234,10 @@ with tempfile.TemporaryDirectory() as tmp:
     path=Path(tmp)/'test.img'
     image=Path(tmp)/'os.img'
     shutil.copyfile('build/os.img',image)
-    for batch in range(options.rounds):
-        texts=tests.copy() if not batch else []
-        texts.extend(generated() for _ in range(min(8,16-len(texts))))
+    for batch in range(options.rounds+1):
+        texts=matches if not batch else tests.copy() if batch==1 else []
+        if batch:
+            texts.extend(generated() for _ in range(min(8,16-len(texts))))
         values=[0,1,2,5,31,32,63,0x80000000,0xffffffff,rng.getrandbits(32)]
         info=json.loads(subprocess.check_output(['node','--input-type=module','-e',host],
                         input=json.dumps(dict(texts=texts,values=values)),text=True))

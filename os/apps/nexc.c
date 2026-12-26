@@ -4,7 +4,7 @@
 #include "elf.h"
 
 enum { LIMIT=8192, SLOTS=64, MAX_NESTING=32, FUNCTIONS=32, ARGS=6,
-       ID=256, NUMBER, STRING, EQ, NE, LE, GE, SHL, SHR, AND, OR, RANGE, ARROW };
+       ID=256, NUMBER, STRING, EQ, NE, LE, GE, SHL, SHR, AND, OR, RANGE, ARROW, FAT_ARROW };
 typedef enum {INTEGER,BOOLEAN,BUFFER,I32,BARE,RECORD} Type;
 typedef struct {unsigned start,len;} Word;
 typedef struct {Word name;Type type;int readonly;} Variable;
@@ -125,6 +125,7 @@ static void lex(void) {
     } else if (n==c && (c=='&' || c=='|' || c=='.')) {
         token=c=='&'?AND:c=='|'?OR:RANGE;index_++;
     } else if (c=='-' && n=='>') {token=ARROW;index_++;}
+    else if (c=='=' && n=='>') {token=FAT_ARROW;index_++;}
     else token=(uint8_t)c;
 }
 static int word(const char *s) {
@@ -396,6 +397,71 @@ static Type invoke(Word w) {
     return f->result;
 }
 static Operand expression(int min_rank);
+/* Keys are constant even in a runtime match. A failed comparison leaves
+ * EAX intact, so no additional local slot or repeated subject is needed. */
+static Operand match_value(void) {
+    unsigned labels[16],used=0,done=0,largest=0,selected=0;
+    int hit=0;
+    Type result=BARE;
+    need('(');
+    Operand subject=expression(1);
+    if (!integer(subject.type)) fail("match needs an integer");
+    Type key_type=subject.type==BARE?INTEGER:subject.type;
+    need(')');need('{');
+    if (!defining) load(subject);
+    for (;;) {
+        unsigned key=0,branch=0,at=start;
+        int fallback=keyword("_");
+        if (fallback) {
+            if (!used) fail_at("match needs an integer label",at);
+        } else {
+            if (!token || token=='}') fail("match needs a final _ arm");
+            if (used==16) fail("match allows up to 16 labels");
+            unsigned fold=defining;
+            defining=1;
+            Operand label=expression(1);
+            defining=fold;
+            if (!fits(label,key_type)) fail_at("match label type",at);
+            key=label.value;
+            for (unsigned i=0;i<used;i++)
+                if (labels[i]==key) fail_at("duplicate match label",at);
+            labels[used]=key;
+            if (!defining) {
+                immediate(7,key);
+                pair(0x0f,0x85); // jne next label
+                branch=hole();
+            }
+        }
+        need(FAT_ARROW);
+        at=start;
+        Operand value=expression(1);
+        if (!integer(value.type) && value.type!=BOOLEAN) fail_at("match arm type",at);
+        // Earlier bare numbers still have to fit a later signed arm.
+        if (result==BARE) {
+            if (value.type==BARE && value.value>largest) largest=value.value;
+            if ((used && value.type==BOOLEAN) || (value.type==I32 && largest>INT32_MAX))
+                fail_at("match arm type",at);
+            result=value.type;
+        } else if (!fits(value,result)) fail_at("match arm type",at);
+        if (defining) {
+            if (!hit && (fallback || key==subject.value)) {selected=value.value;hit=1;}
+        } else {
+            load(value);
+            if (!fallback) {
+                chain_jump(&done);
+                patch(branch,pos);
+            }
+        }
+        if (fallback) break;
+        used++;
+        need(',');
+    }
+    take(',');need('}');
+    if (result==BARE) result=INTEGER;
+    if (defining) return (Operand){result,LITERAL,selected};
+    resolve(done);
+    return reg(result);
+}
 static Operand reference(Word w) {
     Operand x;
     Constant *c=symbol(w);
@@ -407,6 +473,8 @@ static Operand reference(Word w) {
         need(')');
         emit(0x59);pair(0x01,0xc8); // pop rcx, add eax,ecx
         x=reg(r);
+    } else if (token=='(' && named(w,"match") && !lookup(w)) {
+        x=match_value();
     } else if (token=='(' && (named(w,"sizeof") || named(w,"offsetof")) && !lookup(w)) {
         x=layout_value(named(w,"offsetof"));
     } else if (token=='(' && (named(w,"u32") || (named(w,"i32") && !lookup(w)))) {

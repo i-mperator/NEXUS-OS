@@ -22,6 +22,8 @@ off
 
 The two results should be `55` and `144`. For the desktop, run `bash nexus --demo --silent`. Use the NEXUS menu to shut down. Removing `--silent` allows audio when a supported host backend is available.
 
+On the desktop, press Ctrl+K and search for `relay` to play the [logic puzzle](docs/OS.md#relay). Search for `garden` to try the [interactive wallpaper](docs/OS.md#star-garden).
+
 ## Try one source file
 
 On Linux with Python 3, `/proc` and `memfd_create` support, open a NEX source file from [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md) or your editor.

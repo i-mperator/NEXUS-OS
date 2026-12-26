@@ -6,7 +6,7 @@ import time
 import zlib
 
 from guest import Guest
-from os_live import free
+from os_live import check_surface, free
 from mkhome import volume
 from home import versions
 
@@ -39,13 +39,7 @@ def check_frame(guest, switch_at=-1):
     time.sleep(.16)
     match = guest.cmd('scene', r'frames=(\d+) paused crc=([0-9A-F]{8})')
     n, pixels, colors = expected_frame(match, switch_at)
-    assert guest.screenshot('build/os/garden.png') == (1024, 768)
-    rgb = Path(guest.temp.name, 'screen.ppm').read_bytes().split(b'\n', 3)[3]
-    for y in range(96):
-        row = b''.join(colors[i*3:i*3+3]*4 for i in pixels[y*160:y*160+160])
-        for offset in range(4):
-            start = ((178 + y*4 + offset)*1024 + 189)*3
-            assert row == rgb[start:start+len(row)], (n, y, offset)
+    check_surface(guest, pixels, colors, 'garden')
     return n
 
 

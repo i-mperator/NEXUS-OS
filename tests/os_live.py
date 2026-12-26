@@ -27,16 +27,22 @@ def compare(g, source, seed=0, when=-1, keys=0):
     wasm=subprocess.check_output(['node','--input-type=module','-e',preview,
                                 str(seed),str(n),str(when),str(keys)],input=source.encode(),timeout=8)
     assert len(wasm)==160*96 and zlib.crc32(wasm)==int(frame[2],16), (n,frame[2],hex(zlib.crc32(wasm)))
-    # Check every displayed palette index after conversion to RGB and 4x scaling.
-    assert g.screenshot('build/os/live.png')==(1024,768)
-    rgb=Path(g.temp.name,'screen.ppm').read_bytes().split(b'\n',3)[3]
     lut=bytes(map(int,re.findall(r'\d+',Path('build/palette.h').read_text().split('{')[1])))
-    for y in range(96):
-        row=b''.join(lut[v*3:v*3+3]*4 for v in wasm[y*160:y*160+160])
-        for j in range(4):
-            start=((178+y*4+j)*1024+189)*3
-            assert row==rgb[start:start+160*4*3],(y,j)
+    check_surface(g, wasm, lut, 'live')
     return n
+
+
+def check_surface(guest, pixels, colors, name):
+    """Compare every RGB pixel of the guest's 4x canvas with a host frame."""
+    assert len(pixels) == 160 * 96 and 3 * max(pixels) + 3 <= len(colors)
+    assert guest.screenshot(f'build/os/{name}.png') == (1024, 768)
+    rgb = Path(guest.temp.name, 'screen.ppm').read_bytes().split(b'\n', 3)[3]
+    for y in range(96):
+        row = b''.join(colors[i*3:i*3+3]*4 for i in pixels[y*160:y*160+160])
+        for offset in range(4):
+            start = ((178 + y*4 + offset)*1024 + 189)*3
+            assert row == rgb[start:start+len(row)], (name, y, offset)
+
 
 def free(g):
     return int(g.cmd('mem',r'free (\d+) /')[1])

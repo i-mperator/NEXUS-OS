@@ -6,6 +6,9 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Relay](docs/OS.md#relay), an eight-level NEX puzzle that waits for input between moves. The guest and browser use the same source.
+- Integer `match` expressions in the guest compiler. The shared Compass example and native compiler tests cover signed labels, nested results and fallback behavior.
+
 - A [temporary source session](docs/getting-started.md#try-one-source-file) on Linux. Use `--try FILE.nex` for a source or `--try FILE.nxm` for a score from the Playground. Each opens a separate anonymous Home disk.
 - A downloadable portable kit on verified pushes. Its tests launch the extracted system, run an imported program and load a score from the SDK.
 - Vitrazh shares its playback engine with NEX Playground through the SDK.

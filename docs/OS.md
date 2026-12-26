@@ -23,13 +23,22 @@ Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный �
 
 Press B to put the running scene on the desktop, or search for `garden wallpaper` to start it there. With music on, the eight voices light up different flowers. Saving the desktop settings remembers the built-in scene. Edits to the flower heights last for the current session. Use `demo garden 1985229328` in the guest terminal for a rising row of blooms.
 
+## Relay
+
+Press Ctrl+K, type `relay` and press Enter. In the 4 × 4 puzzle, each move flips a row and a column. Their intersection changes once. Light all 16 cells. The four green bars show how many lights are on in each row.
+
+- Click a cell, or move with the arrows and press Space. Enter or the **?** button points to a useful move.
+- Ctrl+Z or the left arrow button undoes a move. The history holds 64 moves. R restarts the board.
+- After solving, press Space or Enter to advance. Keys 1 through 8 select a level. Try `demo relay 42` in the guest terminal for different starting boards.
+- In search, Ctrl+Enter opens the NEX source. It uses `match` for the initial layouts and `wait_input()` to sleep between moves.
+
 ## Audio and recordings
 
 On Linux the graphical launcher checks for a suitable audio server. Use `--silent` for a session without guest audio, `--audio` to request it, or `--record` to save output under `local/`. Choose only one of these modes. Recording writes to the host even when `--demo` uses a temporary guest disk. Never commit recordings containing personal material.
 
 ## Persistent storage
 
-Without `--demo`, the launcher creates `local/home.img` on first use and reuses it on later boots. The system image runs in snapshot mode. Home is a separate 1 MiB volume with 32 entries and an 8,192-byte limit per file. The boot disk contains read-only programs and library resources.
+Without `--demo` or `--try`, the launcher creates `local/home.img` on first use and reuses it on later boots. The system image runs in snapshot mode. Home is a separate 1 MiB volume with 32 entries and an 8,192-byte limit per file. The boot disk contains read-only programs and library resources.
 
 Shut down before opening any volume on the host. Work from a copy and keep the original safe. From the kit root use Python 3 to inspect, export and repack a disk.
 
