@@ -88,6 +88,7 @@ serial: os local/home.img
 .PHONY: test-os
 test-os: os
 	python3 tests/os_sdk.py
+	python3 tests/os_trace.py
 	python3 tests/os_garden.py
 	python3 tests/os_relay.py
 	python3 tests/os_koi.py
@@ -167,6 +168,7 @@ build/os/raster.o: os/apps/raster.S os/include/abi.h | build/os
 .PHONY: test-nexc-os
 test-nexc-os: os
 	python3 tests/os_sdk.py
+	python3 tests/os_trace.py
 	python3 tests/os_modules.py
 	python3 tests/os_nex.py
 	python3 tests/os_builds.py

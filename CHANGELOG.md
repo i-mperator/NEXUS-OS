@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Home trace](docs/OS.md#replay-a-home-program) for replaying selected sources and optional document input from a powered-off image or a saved version with the locked NEX SDK.
+
 - [Byte counts and HEX previews](docs/OS.md#inspect-a-document) in the filter workshop. The terminal prints a summary or saves the same 512-byte table as NEX.
 
 - [Koi Pond](docs/OS.md#koi-pond) in the F12 library, search and live desktop. The scene uses the locked NEX source and reacts to eight music voices.

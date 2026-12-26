@@ -134,6 +134,25 @@ The export includes exactly the named sources. It leaves out `half.elf`, unrelat
 
 Open `edited.nex.zip` in [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md#work-with-several-files) and run it with input `6`. The CLI equivalent is `node nexc edited.nex.zip --run 6` with the compiler and archive in the same directory. The Home tools transfer text without checking imports or types. Use `--check` in the compiler to catch missing files.
 
+## Replay a Home program
+
+Power off the guest first. Use a **source checkout** of NEXUS OS with the [matching NEX checkout](integration.md#build-from-a-sibling-checkout), Python 3 and Node.js. The portable launcher alone does not include the host compiler. Use the disk from [Keep a project](#keep-a-project), adjusting the path to its location.
+
+```sh
+make -j1 sdk
+python3 tools/home.py list local/turn.img
+python3 tools/home_trace.py local/turn.img main.nex compass.nex --arg 6
+python3 tools/home_trace.py local/turn.img half.nex main.nex compass.nex --arg 6 --json
+```
+
+The first trace follows `run` in `compass.nex` and `turn` in `main.nex` to the result `135`. The second includes `half` and returns `225`. Supply the entry first, followed by its local imports. The SDK supplies `@` modules. A file omitted from the selection stays unavailable to the program, even when present on the same disk.
+
+- Use `--slot 1` through `--slot 4` for a saved snapshot, or `--slot A` or `--slot B` for a particular header. The default is the newest valid header.
+- Repeat `--arg` for multiple scalar arguments. To inspect a filter, choose a document by its Home name, for example `python3 tools/home_trace.py local/work.img histogram.nex --document sample.txt` when both files are in that version.
+- [The trace format](https://github.com/i-mperator/NEX/blob/main/docs/tracing.md#read-the-recording-as-json) records file names, locations and values. It can disclose input data. Review it before sharing.
+
+The tool reads the selected version without writing to the disk image. It verifies the staged SDK against `nex.lock`, creates a private temporary directory with the selected source archive and optional document, and removes that directory on normal exit. The host executes the source as Wasm. Guest processes, device state and CPU registers cannot be recovered from this recording.
+
 ## Troubleshooting
 
 If a file extractor loses execution permissions, use `bash nexus`. If a graphical backend is unavailable, try `--serial --silent`. If a disk is rejected, keep its original bytes, boot a disposable session and inspect a copy with the Home tools. A damaged disk cannot always be recovered.
