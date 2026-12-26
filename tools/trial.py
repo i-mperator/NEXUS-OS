@@ -32,10 +32,14 @@ def boot(path, args):
     with os.fdopen(fd, 'wb', closefd=False) as output:
         output.write(disk)
     os.lseek(fd, 0, os.SEEK_SET)
+    # QEMU opens the raw device read-only to probe it, then read-write for
+    # guest I/O. Both access modes must be available in the same fdset.
+    reader = os.open(f'/proc/self/fd/{fd}', os.O_RDONLY)
+    os.set_inheritable(reader, True)
     os.set_inheritable(fd, True)
     print('Temporary Home. Open draft.nex in Notes or type build draft.nex 0.', file=sys.stderr)
     qemu = 'qemu-system-x86_64'
-    os.execvp(qemu, [qemu, '-add-fd', f'fd={fd},set=1',
+    os.execvp(qemu, [qemu, '-add-fd', f'fd={reader},set=1', '-add-fd', f'fd={fd},set=1',
                      '-drive', 'file=/dev/fdset/1,if=ide,index=1,format=raw', *args])
 
 

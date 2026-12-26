@@ -33,10 +33,12 @@ make -j1 os
 
 You can also point `NEX_ROOT` at an [extracted SDK](docs/getting-started.md#locate-nex). For a silent desktop, use `./nexus --demo --silent`.
 
-**Already have an extracted OS kit?** Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots with Bash, QEMU x86 and SeaBIOS. A graphical session needs a display backend. No compiler or Node.js installation is required.
+**To try a prebuilt desktop**, open a successful [main branch verification](https://github.com/i-mperator/NEXUS-OS/actions/workflows/verify.yml?query=branch%3Amain) while signed in to GitHub. Download `NEXUS-OS.zip` from Artifacts and extract it. These development kits expire after 14 days.
+
+Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots with Bash, QEMU x86 and SeaBIOS. A graphical session needs a display backend. No compiler or Node.js installation is required.
 
 > [!NOTE]
-> `--demo` keeps guest writes temporary. Without it, the launcher can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md#persistent-storage).
+> Both `--demo` and `--try FILE.nex` keep guest writes temporary. A normal launch can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md#persistent-storage).
 
 ## Explore the desktop
 
