@@ -44,6 +44,20 @@ In the guest terminal, type `music use draft.nxm` and then `music now`. The gues
 
 Use a regular UTF-8 file of 1 to 8,192 bytes without NUL. The guest can load standard `@` modules from ROM. Only the selected file is copied. Changes to this temporary Home disappear when QEMU exits. The original file, the normal Home disk and the bundled template remain separate. Choose just one of `--try`, `--demo` and `--home`.
 
+## Open a source project
+
+On the same Linux setup, try the included two-file project.
+
+```sh
+bash nexus --try examples/turn.nex.zip --serial --silent
+```
+
+At the guest prompt, type `build main.nex 6`. The result is `135`. Then type `run main.elf 3` for `360` and `off` to shut down. To use your own project, choose **Export → Project** in NEX Playground and pass the downloaded ZIP to `--try`.
+
+The launcher reads the ZIP into memory and creates a temporary Home with the original file names. It never unpacks the files onto the host or starts the program automatically. Use a regular archive of at most 96 KiB containing one to nine uncompressed UTF-8 `.nex` files. Each file must hold 1–8,192 bytes without NUL. Keep the names flat, distinct ignoring case and at most 23 ASCII characters including the extension. Start with a letter, digit, hyphen or underscore. Dots are allowed after the first character. The guest supplies `@` modules from ROM.
+
+Inspect imported programs before building them. A successful host build cannot guarantee that the guest compiler has room for the same program. Keep your original ZIP. Edits and new files on this Home disappear at shutdown.
+
 ## What's included
 
 - [System guide](docs/OS.md) covers the desktop, volumes and recovery.

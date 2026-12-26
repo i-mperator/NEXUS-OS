@@ -38,7 +38,7 @@ You can also point `NEX_ROOT` at an [extracted SDK](docs/getting-started.md#loca
 Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots with Bash, QEMU x86 and SeaBIOS. A graphical session needs a display backend. No compiler or Node.js installation is required.
 
 > [!NOTE]
-> Both `--demo` and `--try FILE.nex` keep guest writes temporary. A normal launch can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md#persistent-storage).
+> Both `--demo` and `--try` keep writes to Home temporary. A normal launch can create or modify `local/home.img`. Shut down the guest before copying a volume. See [Home and recovery](docs/OS.md#persistent-storage).
 
 ## Explore the desktop
 
@@ -69,6 +69,16 @@ off
 The guest compiler builds `fib.elf` and evaluates Fibonacci at `10`, returning **`55`**. The second command reuses that executable and returns **`144`**. The last command shuts down the guest.
 
 The [guest compiler](os/apps/nexc.c) emits executables for the NEXUS loader. The separate [NEX toolchain](https://github.com/i-mperator/NEX) supplies the host compiler and shared sources, including the audio mixer. The build checks the SDK against [`nex.lock`](nex.lock) before using it. See [how the projects fit together](docs/integration.md).
+
+### Bring in a project
+
+The portable kit includes a complete two-file example. On Linux with Python 3, start a temporary Home from the extracted kit.
+
+```sh
+bash nexus --try examples/turn.nex.zip --serial --silent
+```
+
+Type `build main.nex 6` at the guest prompt. The entry calls `compass.nex`, reads direction constants from ROM and rotates the result to **135°**. Type `off` when finished. You can also [import a project](docs/getting-started.md#open-a-source-project) from the offline NEX Playground.
 
 ## Build and test
 

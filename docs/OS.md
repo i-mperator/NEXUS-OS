@@ -17,6 +17,12 @@ In the portable kit, run `bash nexus --demo --silent` from the directory contain
 
 The serial console is useful on a headless host. Run `bash nexus --demo --serial --silent`, enter `help`, then try `demo fib 20`. The expected result is `6765`. The [guest NEX guide](NEX.md) contains a complete programming example.
 
+## A two-file program
+
+On Linux with Python 3, `/proc` and `memfd_create`, open `bash nexus --try examples/turn.nex.zip --silent` from the extracted portable kit. The temporary Home contains two files. Read `main.nex` and `compass.nex` in Notes. The second file uses `@input.nex` from ROM.
+
+In the guest terminal type `build main.nex 6`. The compass reads up and right as 45°. The entry adds 90°, so the result is 135°. Try `run main.elf 3` to request left and right together. The sentinel 360 means that there is no direction. Closing QEMU discards this session's changes.
+
 ## Star Garden
 
 Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный сад** also lives in the F12 workshop. Click in one of eight columns to plant a flower. Its height follows the click. Keys 1 through 8 select a flower and light it up. Use Up and Down to change its height. Space switches between the evening and night palettes. R restores the original arrangement.

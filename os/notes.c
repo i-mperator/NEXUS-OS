@@ -172,9 +172,11 @@ static void highlight(void) {
                 name[i-first]=0;
                 if (same(name,"fn") || same(name,"let") || same(name,"return") || same(name,"use") ||
                     same(name,"const") || same(name,"struct") || same(name,"break") || same(name,"continue") ||
-                    same(name,"for") || same(name,"in") || same(name,"while") || same(name,"if") || same(name,"else")) tone=0xe0acff;
+                    same(name,"for") || same(name,"in") || same(name,"while") || same(name,"match") ||
+                    same(name,"if") || same(name,"else")) tone=0xe0acff;
                 else if (same(name,"buf") || same(name,"bool") || same(name,"i32") || same(name,"u32") || same(name,"true") ||
-                         same(name,"false") || same(name,"u8")) tone=MINT;
+                         same(name,"false") || same(name,"u8") || same(name,"i8") || same(name,"u16") ||
+                         same(name,"i16")) tone=MINT;
                 else if (s[i]=='(') tone=BLUE;
             }
         }

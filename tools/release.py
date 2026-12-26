@@ -3,7 +3,8 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
-from tempfile import NamedTemporaryFile
+import subprocess
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from sdk import load_lock, ROOT, STAGE, verify
@@ -86,6 +87,13 @@ def system_kit():
             if entry['role'] == 'library':
                 libraries[Path(name).name] = sdk[name]
     verify_rom(files['build/os.img'], libraries)
+    # Build this small example with the verified compiler so a portable
+    # installation can try a project without Node or a second checkout.
+    with TemporaryDirectory() as temp:
+        archive = Path(temp) / 'turn.nex.zip'
+        subprocess.run(['node', 'nexc', 'examples/main.nex', '--pack', archive],
+                       cwd=STAGE, check=True, timeout=10, stdout=subprocess.DEVNULL)
+        files['examples/turn.nex.zip'] = archive.read_bytes()
     package('NEXUS-OS', 'NEXUS', files, {'nexus'})
 
 

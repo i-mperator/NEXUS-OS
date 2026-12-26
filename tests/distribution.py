@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from guest import Guest, SerialSession
 
@@ -55,6 +55,62 @@ def trial(command, work):
                 process.kill()
 
 
+def check_project(command, root, work, sdk):
+    project = work / 'quarter turn, from SDK.nex.zip'
+    run(sdk, 'node', 'nexc', 'examples/main.nex', '--pack', project)
+    original = project.read_bytes()
+    assert original == (root / 'examples/turn.nex.zip').read_bytes()
+    launch = command[:-1] + [project.name]
+    with trial(launch, work) as session:
+        session.cmd('ls', r'main\.nex')
+        session.cmd('build main.nex 6', 'result = 135\n')
+        session.expect(r'EXIT pid=\d+ status=0')
+        session.cmd('run main.elf 3', 'result = 360\n')
+        session.expect(r'EXIT pid=\d+ status=0')
+    assert project.read_bytes() == original
+    assert not (work / 'main.nex').exists() and not (work / 'compass.nex').exists()
+
+    # A full set of nine sources must fit even at the Home size limits.
+    with ZipFile(project, 'w') as archive:
+        archive.writestr('a' * 19 + '.nex', b'//' + b'a' * 8190)
+        for i in range(8):
+            archive.writestr(f'part{i}.nex', b'//' + b'b' * 8190)
+    with trial(launch, work) as session:
+        session.cmd('ls', r'part7\.nex')
+
+    def rejected():
+        result = subprocess.run(launch, cwd=work, capture_output=True, timeout=4)
+        assert result.returncode and b'NEXUS trial:' in result.stderr, result
+        assert b'Temporary Home.' not in result.stderr and b'Traceback' not in result.stderr
+
+    link = ZipInfo('alias.nex')
+    link.create_system = 3
+    link.external_attr = 0o120777 << 16
+    compressed = ZipInfo('compressed.nex')
+    compressed.compress_type = ZIP_DEFLATED
+    for entries in [
+        [], [('dir/main.nex', b'x')], [('../escape.nex', b'x')],
+        [('bad name.nex', b'x')], [('a.nex', b'x'), ('A.nex', b'y')],
+        [('a' * 20 + '.nex', b'x')], [('@math.nex', b'x')], [('bad.elf', b'x')],
+        [('a.nex', b'x'), ('b.nex', b'\xff')], [('a.nex', b'x' * 8193)],
+        [('a.nex', b'\0')], [('a.nex', b'')], [(link, b'main.nex')], [(compressed, b'x')],
+        [(f'{i}.nex', b'x') for i in range(10)]
+    ]:
+        with ZipFile(project, 'w') as archive:
+            for name, data in entries:
+                archive.writestr(name, data)
+        rejected()
+    damaged = bytearray(original)
+    damaged[original.index(b'bearing')] ^= 1  # Same length, CRC no longer matches.
+    for raw in [original[:-5], damaged, b'x' * (96 * 1024 + 1)]:
+        project.write_bytes(raw)
+        rejected()
+    project.unlink()
+    project.symlink_to(root / 'examples/turn.nex.zip')
+    rejected()
+    print('PASS portable project, guest local and ROM imports, malformed project rejection')
+
+
 def check_trial(root, work, sdk):
     # The caller can be outside the kit and use a filename that would be
     # invalid on Home or in QEMU's comma-separated -drive syntax.
@@ -82,6 +138,7 @@ def check_trial(root, work, sdk):
         session.cmd('music now', r'track orbit\.nxm')
         session.cmd('music use draft.nxm', r'MUSIC loaded bpm=113 r1 bars=16 file=draft\.nxm')
         session.cmd('music now', r'track draft\.nxm  album off')
+    check_project(command, root, work, sdk)
     assert score.read_bytes() == content
     assert src.read_bytes() == raw
     assert home.read_bytes() == saved == template.read_bytes()

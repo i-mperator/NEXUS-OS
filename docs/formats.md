@@ -16,6 +16,19 @@ Home is the second device. Its size is exactly 1 MiB. [The filesystem header](..
 
 [tools/home.py](../tools/home.py) checks sizes, names, headers and data when reading a powered-off image. [tools/mkhome.py](../tools/mkhome.py) creates a new volume. Back up the entire disk before recovery. Never assume a snapshot exists or that it can fit every set of files. See [the user guide](OS.md).
 
+## Source archives
+
+A `.nex.zip` is a transfer format. The [launcher helper](../tools/trial.py) reads it into memory and passes the files to the same Home volume writer used by the normal disk tools.
+
+| Field | Accepted input |
+|---|---|
+| Container | One regular ZIP up to 96 KiB with 1–9 stored entries. No encryption or data descriptors. |
+| Names | The [Home rules](../tools/mkhome.py) plus a lowercase `.nex` suffix. Names must be unique ignoring ASCII case. |
+| Content | Each entry must hold 1–8,192 bytes of UTF-8 without NUL. The ZIP reader checks CRCs. |
+| Order | The first entry supplies the launcher's suggested build command. [NEX](https://github.com/i-mperator/NEX/blob/main/docs/cli.md#pack-a-source-project) writes local dependencies in ASCII order after it. |
+
+No archive member can provide a ROM library. Standard modules use `@` names and come from the image. Validation of the container cannot establish whether the program is correct or safe to run.
+
 ## Guest applications
 
 Guest binaries target the [NEXUS ELF loader](../os/image.c) and the system calls in [abi.h](../os/include/abi.h). The guest NEX compiler reads the entry file and up to eight named dependencies. Imported sources occupy separate read-only slots and diagnostics carry a module slot and byte offset. The current `N_MODULE` number is 26. Shared limits and program profiles are described in [guest NEX](NEX.md).

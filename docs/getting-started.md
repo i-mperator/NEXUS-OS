@@ -83,3 +83,27 @@ bash nexus --try "$HOME/Downloads/orbit.nxm"
 In the guest terminal, type `music use draft.nxm` and then `music now`. The guest validates the score on load. Press F8 to inspect it or F9 to toggle playback when audio is available. The file is never selected automatically.
 
 Use a regular UTF-8 file of 1 to 8,192 bytes without NUL. The guest can load standard `@` modules from ROM. Only the selected file is copied. Changes to this temporary Home disappear when QEMU exits. The original file, the normal Home disk and the bundled template remain separate. Choose just one of `--try`, `--demo` and `--home`.
+
+## Open a source project
+
+In [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md#work-with-several-files) select **Quarter turn**, run it and choose **Export → Project**. On Linux with Python 3, `/proc` and `memfd_create`, point the launcher at the downloaded ZIP.
+
+```sh
+bash nexus --try "$HOME/Downloads/main.nex.zip" --serial --silent
+```
+
+Alternatively, in a source checkout with the SDK already staged, create the same archive with `node build/sdk/nexc build/sdk/examples/main.nex --pack turn.nex.zip`. Use a new output name. In the portable kit, the example is ready to open with `bash nexus --try examples/turn.nex.zip --serial --silent`.
+
+At the guest prompt, wait for each result before typing the next command.
+
+```text
+build main.nex 6
+run main.elf 3
+off
+```
+
+The results are `135` for a quarter turn from northeast and `360` for conflicting directions. Without `--serial`, you can also open the two files in Notes.
+
+The launcher reads the ZIP into memory and creates a temporary Home with the original file names. It never unpacks the files onto the host or starts the program automatically. Use a regular archive of at most 96 KiB containing one to nine uncompressed UTF-8 `.nex` files. Each file must hold 1–8,192 bytes without NUL. Keep the names flat, distinct ignoring case and at most 23 ASCII characters including the extension. Start with a letter, digit, hyphen or underscore. Dots are allowed after the first character. The guest supplies `@` modules from ROM.
+
+Inspect imported programs before building them. A successful host build cannot guarantee that the guest compiler has room for the same program. Keep your original ZIP. Edits and new files on this Home disappear at shutdown.
