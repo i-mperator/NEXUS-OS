@@ -63,3 +63,15 @@ Extract a portable kit into an empty directory outside your checkout. Run `sha25
 - If the SDK check fails on a library, restore the reviewed source copy or unpack a fresh SDK. Unlisted, altered and missing modules fail the build.
 - If the GUI cannot initialize, try the serial command above. Verify that SeaBIOS and the display backend are installed.
 - If a Home volume becomes read-only, stop the guest and preserve a copy of the image. Test recovery on that copy. See [storage and recovery](OS.md).
+
+## Try one source file
+
+On Linux with Python 3 and `memfd_create` support, open a NEX source file from [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md) or your editor.
+
+```sh
+bash nexus --try "$HOME/Downloads/garden.nex" --silent
+```
+
+The launcher copies the text into an anonymous Home volume as `draft.nex`. Use Ctrl+K to find `draft`, open it in Notes and press Ctrl+R for a preview. Alternatively, type `build draft.nex 0` in the guest terminal. The file is never executed automatically. Try `bash nexus --serial --try build/sdk/examples/root.nex` and `build draft.nex 1764` for a headless example that returns 42.
+
+Use a regular UTF-8 file of 1 to 8,192 bytes without NUL. The guest can load standard `@` modules from ROM. Only the selected source is copied. Changes to this temporary Home disappear when QEMU exits. The original source, the normal Home disk and the bundled template remain separate. Choose just one of `--try`, `--demo` and `--home`.

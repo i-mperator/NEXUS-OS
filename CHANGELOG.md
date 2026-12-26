@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- A [temporary source session](docs/getting-started.md#try-one-source-file) on Linux. Pass `--try FILE.nex` to open a copy on an anonymous Home disk.
 - Star Garden in the workshop, launcher and desktop wallpaper picker. Its NEX source comes from the pinned SDK.
 - The guest compiler supports binary literals, digit separators and lazy conditional expressions. The language suite compares native results against the NEX host and checks malformed programs.
 - A content-pinned NEX SDK build with explicit ROM library roles and shared Wasm and guest examples.

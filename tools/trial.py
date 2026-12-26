@@ -1,0 +1,48 @@
+"""Pass one source copy to the guest on an anonymous Linux Home disk."""
+import os
+import stat
+import sys
+
+from mkhome import volume
+
+
+def read_source(path):
+    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+    fd = os.open(path, flags)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError('expected a regular .nex file')
+        with os.fdopen(fd, 'rb', closefd=False) as source:
+            data = source.read(8193)
+    finally:
+        os.close(fd)
+    if not data or len(data) > 8192 or b'\0' in data:
+        raise ValueError('expected 1 to 8192 UTF-8 bytes with no NUL')
+    data.decode('utf-8')
+    return data
+
+
+def boot(path, args):
+    if not hasattr(os, 'memfd_create'):
+        raise RuntimeError('--try requires Python with Linux memfd support')
+    disk = volume({'draft.nex': read_source(path)})
+    # No host paths in QEMU drive options. The kernel discards this volume
+    # when QEMU exits, including after an interrupted session.
+    fd = os.memfd_create('nexus-trial')
+    with os.fdopen(fd, 'wb', closefd=False) as output:
+        output.write(disk)
+    os.lseek(fd, 0, os.SEEK_SET)
+    os.set_inheritable(fd, True)
+    print('Temporary Home. Open draft.nex in Notes or type build draft.nex 0.', file=sys.stderr)
+    qemu = 'qemu-system-x86_64'
+    os.execvp(qemu, [qemu, '-add-fd', f'fd={fd},set=1',
+                     '-drive', 'file=/dev/fdset/1,if=ide,index=1,format=raw', *args])
+
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2:
+        raise SystemExit('Use bash nexus --try FILE.nex')
+    try:
+        boot(sys.argv[1], sys.argv[2:])
+    except (OSError, ValueError, RuntimeError) as error:
+        raise SystemExit(f'NEXUS trial: {error}') from None

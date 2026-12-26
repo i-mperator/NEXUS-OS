@@ -6,7 +6,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
-from guest import Guest
+from guest import Guest, SerialSession
 
 
 def run(root, *command):
@@ -40,6 +40,50 @@ def unpack(name, prefix, parent):
     return root
 
 
+def check_trial(root, work):
+    # The caller can be outside the kit and use a filename that would be
+    # invalid on Home or in QEMU's comma-separated -drive syntax.
+    src = work / 'half moon, copy.nex'
+    raw = (root / 'examples/root.nex').read_bytes()
+    src.write_bytes(raw)
+    (root / 'local').mkdir()
+    home = root / 'local/home.img'
+    template = root / 'build/home-default.img'
+    saved = template.read_bytes()
+    home.write_bytes(saved)
+    command = ['bash', root / 'nexus', '--serial', '--silent', '--ram', '16', '--try', src.name]
+    with subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+        try:
+            session = SerialSession(process)
+            session.expect('READY', timeout=10)
+            session.cmd('ls', r'draft\.nex')
+            session.cmd('build draft.nex 1764', 'result = 42\n')
+            session.expect(r'EXIT pid=\d+ status=0')
+            session.cmd('run draft.elf 1763', 'result = 41\n')
+            session.expect(r'EXIT pid=\d+ status=0')
+            session.cmd('off', 'POWER OFF')
+            assert process.wait(timeout=5) == 0
+        finally:
+            if process.poll() is None:
+                process.kill()
+    assert src.read_bytes() == raw
+    assert home.read_bytes() == saved == template.read_bytes()
+    assert list(home.parent.iterdir()) == [home]
+    for flags in [['--demo'], ['--home', 'home.img'], ['--try', src.name]]:
+        res = subprocess.run(command + flags, cwd=work, capture_output=True, timeout=4)
+        assert res.returncode == 2, (flags, res)
+    for invalid in [b'', b'x' * 8193, b'\0', b'\xff']:
+        src.write_bytes(invalid)
+        res = subprocess.run(command, cwd=work, capture_output=True, timeout=4)
+        assert res.returncode and b'NEXUS trial:' in res.stderr
+    src.unlink()
+    src.symlink_to(home)
+    res = subprocess.run(command, cwd=work, capture_output=True, timeout=4)
+    assert res.returncode and b'NEXUS trial:' in res.stderr
+    assert home.read_bytes() == saved
+    print('PASS --try from outside the kit, saved ELF, isolated Home and invalid inputs')
+
+
 with TemporaryDirectory() as work:
     parent = Path(work)
     system = unpack('NEXUS-OS', 'NEXUS', parent)
@@ -65,6 +109,7 @@ with TemporaryDirectory() as work:
         g.cmd('off', 'POWER OFF')
         assert g.p.wait(timeout=4) == 0
     print('PASS portable guest guide, Fibonacci and @math import')
+    check_trial(system, parent)
     assert not (echo / 'os').exists() and not list((echo / 'tests').glob('os_*'))
     run(echo, 'make', '-n', '-j1', 'all')
     run(echo, 'node', 'nexc', 'examples/fib.nex', '-o', 'build/fib.wasm')

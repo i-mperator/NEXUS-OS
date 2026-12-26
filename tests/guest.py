@@ -13,7 +13,39 @@ import time
 import zlib
 
 
-class Guest:
+class SerialSession:
+    """Serial console shared by direct QEMU tests and the packaged launcher."""
+    def __init__(self, process):
+        self.p = process
+        self.log, self.pos = "", 0
+        self.decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+
+    def send(self, data):
+        self.p.stdin.write(data.encode())
+        self.p.stdin.flush()
+
+    def expect(self, pattern, timeout=6):
+        end = time.monotonic() + timeout
+        while True:
+            m = re.search(pattern, self.log[self.pos:])
+            if m:
+                self.pos += m.end()
+                return m
+            if time.monotonic() >= end or 'PANIC' in self.log:
+                break
+            if select.select([self.p.stdout], [], [], .08)[0]:
+                data = os.read(self.p.stdout.fileno(), 8192)
+                if not data:
+                    break
+                self.log += self.decoder.decode(data).replace("\r", "")
+        raise AssertionError(f"Expected {pattern!r} in serial output:\n{self.log[-2200:]}")
+
+    def cmd(self, line, pattern="nx> ", timeout=6):
+        self.send(line+"\n")
+        return self.expect(pattern, timeout)
+
+
+class Guest(SerialSession):
     def __init__(self, *, ram=32, disk=None, vga="std", image="build/os.img", cpu="max", rtc="localtime", wav=None,
                  home_write_bps=None):
         self.temp = tempfile.TemporaryDirectory()
@@ -27,9 +59,7 @@ class Guest:
         if disk:
             limit = "" if home_write_bps is None else f",bps_wr={int(home_write_bps)}"
             args += ["-drive", f"file={disk},format=raw,if=ide,index=1{limit}"]
-        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        self.log, self.pos = "", 0
-        self.decoder=codecs.getincrementaldecoder("utf-8")(errors="replace")
+        super().__init__(subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE))
         self.sock = socket.socket(socket.AF_UNIX)
         self.sock.settimeout(4)
         try:
@@ -67,30 +97,6 @@ class Guest:
                 return data["return"]
             if "error" in data:
                 raise RuntimeError(data)
-
-    def send(self, data):
-        self.p.stdin.write(data.encode())
-        self.p.stdin.flush()
-
-    def expect(self, pattern, timeout=6):
-        end = time.monotonic() + timeout
-        while True:
-            m = re.search(pattern, self.log[self.pos:])
-            if m:
-                self.pos += m.end()
-                return m
-            if time.monotonic() >= end or 'PANIC' in self.log:
-                break
-            if select.select([self.p.stdout], [], [], .08)[0]:
-                data = os.read(self.p.stdout.fileno(), 8192)
-                if not data:
-                    break
-                self.log += self.decoder.decode(data).replace("\r", "")
-        raise AssertionError(f"Expected {pattern!r} in serial output:\n{self.log[-2200:]}")
-
-    def cmd(self, line, pattern="nx> ", timeout=6):
-        self.send(line+"\n")
-        return self.expect(pattern, timeout)
 
     def filter_pid(self, name):
         """Serial chunks may split a multi-digit PID. Wait for the complete line."""
