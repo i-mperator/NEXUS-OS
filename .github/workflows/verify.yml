@@ -134,18 +134,14 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python3 -m pip install -r tests/requirements-ui.txt
-          if command -v google-chrome >/dev/null; then
-            echo "CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"
-            google-chrome --version
-          else
-            python3 -m playwright install --with-deps chromium
-            browser="$(python3 -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
-            echo "CHROME=$browser" >> "$GITHUB_ENV"
-          fi
+          python3 -m playwright install --with-deps chromium
+          browser="$(python3 -c 'from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          echo "CHROME=$browser" >> "$GITHUB_ENV"
           python3 tools/fetch_axe.py
-      - name: Exercise offline editors and exports
-        run: |
-          make -j1 test-ui test-vitrazh
+      - name: Exercise ECHO Studio and boot its exported images
+        run: make -j1 test-ui
+      - name: Exercise Vitrazh, Web Audio and postcard exports
+        run: make -j1 test-vitrazh
       - name: Save the verified portable kit
         if: success() && github.event_name == 'push'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
