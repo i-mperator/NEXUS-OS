@@ -136,7 +136,7 @@ Open `edited.nex.zip` in [NEX Playground](https://github.com/i-mperator/NEX/blob
 
 ## Replay a Home program
 
-Power off the guest first. Use a **source checkout** of NEXUS OS with the [matching NEX checkout](integration.md#build-from-a-sibling-checkout), Python 3 and Node.js. The portable launcher alone does not include the host compiler. Use the disk from [Keep a project](#keep-a-project), adjusting the path to its location.
+Power off the guest first. Use a **source checkout** of NEXUS OS with the [matching NEX checkout](https://github.com/i-mperator/NEXUS-OS/blob/main/docs/integration.md#build-from-a-sibling-checkout), Python 3 and Node.js. The portable launcher alone does not include the host compiler. Use the disk from [Keep a project](#keep-a-project), adjusting the path to its location.
 
 ```sh
 make -j1 sdk
