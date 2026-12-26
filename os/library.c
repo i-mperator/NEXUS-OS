@@ -16,10 +16,11 @@ static const Sample samples[]={
     {"pulse","Пульс","Сцена","Кольца светятся в такт музыке","pulse.bin",0,BLUE},
     {"garden","Звёздный сад","Сцена","Восемь цветов в такт музыке","garden.bin",0,MINT},
     {"relay","Реле","Логика","Зажги все ячейки. Enter — подсказка","relay.bin",0,MINT},
+    {"koi","Пруд кои","Сцена","Волны от капель, рыб и музыки","koi.bin",0,0x68dcd6},
+    // F12 users can reach Glass, Harp and Beacons from End with two, one or zero Up presses.
     {"glass","Витраж","Рисунок","Нарисуй четыре кадра для обоев","glass.bin",0,0xee90b7},
     {"harp","Арфа","Дуэт","Играй по цифрам 1–8 или мышью","harp.bin",1,0xffaf74},
     {"beacons","Маяки","Сцена","Зажги три огня над водой","beacons.bin",1,AMBER},
-    {"koi","Пруд кои","Сцена","Волны от капель, рыб и музыки","koi.bin",0,0x68dcd6},
 };
 const Sample *library_sample(unsigned index) {
     return index<COUNT(samples)?&samples[index]:NULL;
