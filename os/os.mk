@@ -132,6 +132,7 @@ test-os: os
 	python3 tests/os_language.py
 	python3 tests/os_signed.py
 	python3 tests/os_records.py
+	python3 tests/os_arrays.py
 	python3 tests/os_narrow.py
 	python3 tests/os_text.py
 	python3 tests/os_filters.py
@@ -169,6 +170,7 @@ test-nexc-os: os
 	python3 tests/os_language.py
 	python3 tests/os_signed.py
 	python3 tests/os_records.py
+	python3 tests/os_arrays.py
 	python3 tests/os_narrow.py
 	python3 tests/os_filters.py
 	python3 tests/os_offer.py

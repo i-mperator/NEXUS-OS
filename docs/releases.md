@@ -1,6 +1,6 @@
 # Release policy
 
-NEXUS OS currently uses the pre-release identity `0.3.0-dev.5`. It has a separate release line from NEX. A development identifier describes the current source. It does not announce a published release.
+NEXUS OS currently uses the pre-release identity `0.3.0-dev.6`. It has a separate release line from NEX. A development identifier describes the current source. It does not announce a published release.
 
 ## Compatibility
 

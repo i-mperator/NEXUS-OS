@@ -37,6 +37,28 @@ run sides.elf 4
 
 The first call returns 4 and the second returns 0. [Compass](https://github.com/i-mperator/NEX/blob/main/examples/compass.nex) uses `match` with direction constants from `@input.nex`. The [language guide](https://github.com/i-mperator/NEX/blob/main/docs/NEX.md#match-expressions) covers label and result types.
 
+## Count bytes with an array
+
+From a built OS source checkout, start a temporary Home with the [histogram filter](https://github.com/i-mperator/NEX/blob/main/examples/histogram.nex) from the locked SDK.
+
+```sh
+bash nexus --try build/sdk/examples/histogram.nex --serial --silent
+```
+
+At the guest prompt, run one command at a time.
+
+```text
+write sample.txt BANANA
+filter draft.nex sample.txt counts.bin
+ls
+```
+
+The launcher names the imported source `draft.nex`. The filter produces 512 bytes, one little-endian `u16` counter per possible input byte. The counter for `A` starts at byte 130 and holds 3. Use `off` when finished. To inspect the binary result on the host, follow the [SDK example](https://github.com/i-mperator/NEX/blob/main/docs/sdk.md).
+
+The array `bins:[u16;256]` lives inside a packed record. `countof(Histogram,bins)` returns 256. Indices run from 0 to 255. NEXC rejects an invalid literal index at build time. For a computed index it emits an unsigned check before the access. An out-of-range index stops the task with fault 6. A failed filter does not commit its output.
+
+The full record must fit the current buffer. Filters have 8,192 bytes for each buffer. A `draw` program has 20,480 bytes including its frame, with 4,096 bytes of persistent state starting at offset 16,384. See the [language reference](https://github.com/i-mperator/NEX/blob/main/docs/NEX.md#fixed-size-array-fields).
+
 ## Import a standard module
 
 Save the following UTF-8 text in Notes as `root.nex`. The program can also be created from the guest prompt with `write root.nex use "@math.nex"; fn run(n:u32)->u32 { return isqrt(n); }`.

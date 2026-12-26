@@ -145,6 +145,7 @@ static void need(unsigned t) {
     if (take(t)) return;
     if (t==';') fail("expected semicolon");
     if (t==')') fail("expected closing parenthesis");
+    if (t==']') fail("expected closing bracket");
     if (t=='=') fail("expected assignment");
     if (t==':') fail("expected type annotation");
     fail("unexpected token or missing punctuation");
@@ -182,6 +183,7 @@ static Constant *symbol(Word w) {
     for (unsigned i=0;i<nconstants;i++) if (equal(constants[i].name,w)) return &constants[i];
     return 0;
 }
+static Operand typed(Type t);
 #include "nex_records.h"
 static Type type(void) {
     if (keyword("u32")) return INTEGER;
@@ -261,6 +263,7 @@ static int rank(unsigned op) {
 static void expect_type(Type t);
 /* The final entry point selects buffer capacity. Link pending checks in
  * their own immediates (previous offset, number of bytes required). */
+enum { RECORD_CHECK=0x8000 }; // tag in the low half of a pending limit
 static unsigned checks;
 static void pending_limit(unsigned size) {
     unsigned at=pos;
@@ -278,7 +281,9 @@ static void finish_access(unsigned capacity) {
         pos=checks;
         unsigned size=output[pos]+256*output[pos+1];
         checks=output[pos+2]+256*output[pos+3];
-        if (size>capacity) fail("string exceeds buffer");
+        unsigned record=size&RECORD_CHECK;
+        size&=~RECORD_CHECK;
+        if (size>capacity) fail(record?"record exceeds buffer":"string exceeds buffer");
         dword(capacity-size);
     }
     pos=end;
@@ -469,14 +474,14 @@ static Operand reference(Word w) {
     if (r>=RECORD) {
         if (defining) fail_at("function calls are unavailable in constants",w.start);
         address();
-        check_access(records[r-RECORD].size);
+        check_access(RECORD_CHECK|records[r-RECORD].size);
         need(')');
         emit(0x59);pair(0x01,0xc8); // pop rcx, add eax,ecx
         x=reg(r);
     } else if (token=='(' && named(w,"match") && !lookup(w)) {
         x=match_value();
-    } else if (token=='(' && (named(w,"sizeof") || named(w,"offsetof")) && !lookup(w)) {
-        x=layout_value(named(w,"offsetof"));
+    } else if (token=='(' && (named(w,"sizeof") || named(w,"offsetof") || named(w,"countof")) && !lookup(w)) {
+        x=layout_value(w);
     } else if (token=='(' && (named(w,"u32") || (named(w,"i32") && !lookup(w)))) {
         lex();x=expression(1);need(')');
         if (!integer(x.type)) fail_at("expected u32 or i32",w.start);
@@ -742,7 +747,7 @@ static int block(void) {
             if (!decl && token=='(') {
                 if (!lookup(w) && (record_type(w)>=RECORD || named(w,"i32") ||
                     named(w,"div_or") || named(w,"rem_or") || named(w,"read16") ||
-                    named(w,"read32") || named(w,"sizeof") || named(w,"offsetof")))
+                    named(w,"read32") || named(w,"sizeof") || named(w,"offsetof") || named(w,"countof")))
                     fail_at("expected a function call",w.start);
                 reference(w);  // the callee has run, EAX is no longer needed
                 need(';');
@@ -766,11 +771,7 @@ static int block(void) {
                 if (slot<0) fail_at("unknown assignment target",w.start);
                 if (vars[slot].readonly) fail_at("loop index is read-only",w.start);
                 if (take('.')) {
-                    const Member *m=member(vars[slot].type);
-                    need('=');
-                    expect_type(m->type);
-                    need(';');
-                    store_field(slot,m);
+                    store_field(slot);
                     continue;
                 }
                 need('=');expect_type(vars[slot].type);

@@ -58,9 +58,16 @@ static const char *explain(const char *error) {
         {"expected record","Поле доступно только у записи"},
         {"expected matching record","Нужна запись того же типа"},
         {"unknown field","В записи нет такого поля"},
+        {"expected integer or bool field","В поле нужен целый тип или bool"},
+        {"array length must be positive","Число элементов должно быть больше нуля"},
+        {"record exceeds 20480 bytes","Запись занимает больше 20 480 байт"},
+        {"record exceeds buffer","Весь тип записи должен помещаться в буфер программы"},
+        {"expected array field","Здесь нужно поле-массив"},
+        {"array field needs an index","Укажи индекс в квадратных скобках"},
+        {"array index out of bounds","Индекс должен быть меньше длины массива"},
+        {"expected closing bracket","Закрой квадратную скобку ]"},
         {"duplicate field","Имя поля уже занято"},
         {"duplicate or reserved record name","Выбери другое имя для записи"},
-        {"expected u32, i32, bool or u8 field","Тип поля может быть u32, i32, bool или u8"},
         {"declare records before functions","Объяви записи перед функциями"},
         {"constants cannot hold records","Ссылку на запись можно хранить в переменной"},
         {"limit of 16 records","Доступно до 16 типов записей"},
@@ -142,6 +149,7 @@ void notes_mark_error(const BuildError *error,bool jump) {
     } else if (starts(message,"unknown ") || starts(message,"duplicate ") || same(message,"expected bool") ||
         same(message,"expected u32") || same(message,"expected i32") || same(message,"expected buf") || same(message,"loop index is read-only") ||
         same(message,"expected matching record") || same(message,"u8 only in fields") ||
+        same(message,"array index out of bounds") || same(message,"array length must be positive") ||
         same(message,"constant is read-only") || same(message,"expected enclosing loop"))
         while (note.anchor<note.len && word(note.data[note.anchor])) note.anchor++;
     logf("EDITOR diagnostic %s byte=%u\n",note.name,offset);
@@ -174,6 +182,7 @@ static void highlight(void) {
                     same(name,"const") || same(name,"struct") || same(name,"break") || same(name,"continue") ||
                     same(name,"for") || same(name,"in") || same(name,"while") || same(name,"match") ||
                     same(name,"if") || same(name,"else")) tone=0xe0acff;
+                else if (same(name,"sizeof") || same(name,"offsetof") || same(name,"countof")) tone=BLUE;
                 else if (same(name,"buf") || same(name,"bool") || same(name,"i32") || same(name,"u32") || same(name,"true") ||
                          same(name,"false") || same(name,"u8") || same(name,"i8") || same(name,"u16") ||
                          same(name,"i16")) tone=MINT;
