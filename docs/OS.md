@@ -17,6 +17,12 @@ In the portable kit, run `bash nexus --demo --silent` from the directory contain
 
 The serial console is useful on a headless host. Run `bash nexus --demo --serial --silent`, enter `help`, then try `demo fib 20`. The expected result is `6765`. The [guest NEX guide](NEX.md) contains a complete programming example.
 
+## Star Garden
+
+Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный сад** also lives in the F12 workshop. Click in one of eight columns to plant a flower. Its height follows the click. Keys 1 through 8 light the flowers from left to right. Space switches between the evening and night palettes. R restores the original arrangement.
+
+Press B to put the running scene on the desktop, or search for `garden wallpaper` to start it there. With music on, the eight voices light up different flowers. Saving the desktop settings remembers the built-in scene. Edits to the flower heights last for the current session. Use `demo garden 1985229328` in the guest terminal for a rising row of blooms.
+
 ## Audio and recordings
 
 On Linux the graphical launcher checks for a suitable audio server. Use `--silent` for a session without guest audio, `--audio` to request it, or `--record` to save output under `local/`. Choose only one of these modes. Recording writes to the host even when `--demo` uses a temporary guest disk. Never commit recordings containing personal material.

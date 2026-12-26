@@ -55,7 +55,7 @@ jobs:
     env:
       NEX_ROOT: ${{ github.workspace }}/nex
       # Reviewed NEX source for nex.lock. Update both in the same change.
-      NEX_REVISION: "69ab03f6e268bbd33424c9cc4d8a9e916c2704d1ce954d5743ef10a0fa221217"
+      NEX_REVISION: "ad5bff88b52165c40e38ef7431d04bd65e5be9911929d2da00eb6d2dc5068347"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,6 +104,16 @@ jobs:
         run: make -j1 all test test-boot
       - name: Exercise guest programs with temporary disks
         run: make -j1 test-os
+      - name: Save guest screenshots from the temporary test disk
+        if: success() && github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: garden-guest
+          path: |
+            nexus-os/build/os/garden.png
+            nexus-os/build/os/garden-desktop.png
+          retention-days: 7
+          if-no-files-found: error
       - name: Test extracted distributions
         run: make -j1 test-packages
       - name: Install browser test dependencies

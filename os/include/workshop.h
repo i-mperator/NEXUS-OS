@@ -15,3 +15,4 @@ typedef struct {
     Color color;
 } Sample;
 const Sample *library_sample(unsigned index);
+void library_launch(const Sample *item);

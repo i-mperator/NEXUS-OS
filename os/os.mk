@@ -53,7 +53,7 @@ build/os/fib.elf: build/os/fib.nex.o
 
 ROM_SOURCES := $(SDK)/examples/orbit.nex $(SDK)/examples/lens.nex $(SDK)/examples/fib.nex $(SDK)/examples/eclipse.nex examples/dunes.nex $(SDK)/examples/polar.nex $(SDK)/examples/rain.nex examples/beacons.nex examples/pulse.nex $(SDK)/examples/stats.nex $(SDK)/examples/tidy.nex $(SDK)/examples/caps.nex $(SDK)/examples/calc.nex
 ROM_SOURCES += examples/harp.nex examples/harmony.nex $(SDK)/examples/ask.nex $(SDK)/examples/reply.nex
-ROM_SOURCES += examples/glass.nex examples/haven.nex examples/homeward.nex
+ROM_SOURCES += $(SDK)/examples/garden.nex examples/glass.nex examples/haven.nex examples/homeward.nex
 
 ROM_SCORES := build/os/polar.bin build/os/rain.bin
 $(ROM_SCORES): build/os/%.bin: $(SDK)/examples/%.nex $(NEXC) | build/os
@@ -63,11 +63,13 @@ build/os/dunes.bin: PREVIEW_ARGS=5 86
 build/os/beacons.bin: PREVIEW_ARGS=1 21
 build/os/pulse.bin: PREVIEW_ARGS=0 12
 ROM_PREVIEWS += build/os/harp.bin
-ROM_PREVIEWS += build/os/glass.bin
+ROM_PREVIEWS += build/os/glass.bin build/os/garden.bin
+build/os/garden.bin: PREVIEW_ARGS=0 12
 build/os/glass.bin: PREVIEW_ARGS=0 1
 build/os/harp.bin: PREVIEW_ARGS=1 32
-build/os/lens.bin build/os/eclipse.bin: build/os/%.bin: $(SDK)/examples/%.nex
-$(filter-out build/os/lens.bin build/os/eclipse.bin,$(ROM_PREVIEWS)): build/os/%.bin: examples/%.nex
+SDK_PREVIEWS := build/os/lens.bin build/os/eclipse.bin build/os/garden.bin
+$(SDK_PREVIEWS): build/os/%.bin: $(SDK)/examples/%.nex
+$(filter-out $(SDK_PREVIEWS),$(ROM_PREVIEWS)): build/os/%.bin: examples/%.nex
 $(ROM_PREVIEWS): $(NEXC) lab/field.mjs | build/os
 	node $(SDK)/tools/preview.mjs $(filter %.nex,$^) $@ $(PREVIEW_ARGS)
 ROM_BASE := os/assets/atlas.bin build/signal.echo build/os/dawn.sky build/os/aurora.sky $(OS_APPS) $(ROM_SOURCES)
@@ -83,6 +85,7 @@ serial: os local/home.img
 .PHONY: test-os
 test-os: os
 	python3 tests/os_sdk.py
+	python3 tests/os_garden.py
 	python3 tests/synth_cost.py
 	python3 tests/os_core.py
 	python3 tests/os_channels.py

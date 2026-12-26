@@ -10,7 +10,7 @@
  * activation. No lookup, redraw, or keyboard navigation runs a Home file. */
 enum KindOfHit {APP,SAMPLE,HOME,ACTION};
 typedef struct {enum KindOfHit kind;int id,rank;} Hit;
-enum Action {CALCULATE,PULSE,NEXT,PLAY_ALL,DAWN,AURORA,BIRDS,DUNES,BEACONS,POSTCARD};
+enum Action {CALCULATE,PULSE,NEXT,PLAY_ALL,DAWN,AURORA,BIRDS,DUNES,BEACONS,GARDEN,POSTCARD};
 static const struct {const char *name,*alias,*hint;int icon;} actions[]={
     [CALCULATE]={"Калькулятор","calc","Вычислить выражение на NEX",LIBRARY},
     [PULSE]={"Пульс на фон","pulse wallpaper","Живые обои в такт музыке",MUSIC},
@@ -21,6 +21,7 @@ static const struct {const char *name,*alias,*hint;int icon;} actions[]={
     [BIRDS]={"Стая на фон","flock wallpaper","Живые обои",STAGE},
     [DUNES]={"Дюны на фон","dunes wallpaper","Живые обои",STAGE},
     [BEACONS]={"Маяки на фон","beacons wallpaper","Живые обои",STAGE},
+    [GARDEN]={"Звёздный сад на фон","garden wallpaper","Цветы в такт музыке",STAGE},
     [POSTCARD]={"Открытка «Домой»","gift haven postcard подарок","Рисунок с музыкой    ·    90 BPM",FILES},
 };
 static const char *aliases[APP_COUNT]={
@@ -111,6 +112,7 @@ static void action(int id) {
     case BIRDS:ambient_start("flock");break;
     case DUNES:ambient_start("dunes");break;
     case BEACONS:ambient_start("beacons");break;
+    case GARDEN:ambient_start("garden");break;
     case DAWN:background(0);break;
     case AURORA:background(1);break;
     case NEXT:music_skip(1);return;
@@ -147,8 +149,7 @@ static void activate(Hit h,bool other) {
             int track=track_id(s->name);
             if (track>=0) music_key('1'+track);
             else if (same(s->name,"harp")) library_harp();
-            else if (same(s->name,"glass")) library_demo(s->name);
-            else {open_app(TERM);library_demo(s->name);}
+            else library_launch(s);
         }
     }
 }
@@ -252,7 +253,7 @@ static void draw_item(Hit h,int y,bool active) {
         roundbox(X+25,y+3,46,46,12,0x554886);
         center(X+48,y+6,BODY,INK,"+   -");
         center(X+48,y+25,BODY,INK,"×   ÷");
-    } else if (h.kind==ACTION && (id==PULSE || id==BIRDS || id==DUNES || id==BEACONS)) {
+    } else if (h.kind==ACTION && (id==PULSE || id==BIRDS || id==DUNES || id==BEACONS || id==GARDEN)) {
         int left=X+25;
         roundbox(left,y+3,46,46,12,0x263954);
         circle(left+23,y+24,12,AMBER);

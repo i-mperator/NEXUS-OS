@@ -14,6 +14,7 @@ static const Sample samples[]={
     {"polar","Север","Музыка","Редкие ноты в медленном темпе",NULL,76,0xacc7ff},
     {"rain","Ливень","Музыка","Два ритма в одной композиции",NULL,128,0x68dcd6},
     {"pulse","Пульс","Сцена","Кольца светятся в такт музыке","pulse.bin",0,BLUE},
+    {"garden","Звёздный сад","Сцена","Восемь цветов в такт музыке","garden.bin",0,MINT},
     {"glass","Витраж","Рисунок","Нарисуй четыре кадра для обоев","glass.bin",0,0xee90b7},
     {"harp","Арфа","Дуэт","Играй по цифрам 1–8 или мышью","harp.bin",1,0xffaf74},
     {"beacons","Маяки","Сцена","Зажги три огня над водой","beacons.bin",1,AMBER},
@@ -56,6 +57,9 @@ static void choose(int id) {
     first=clamp(first,max(0,id-ROWS+1),id);
     first=min(first,max(0,(int)COUNT(samples)-ROWS));
 }
+static bool direct_stage(const Sample *item) {
+    return same(item->name,"glass") || same(item->name,"garden");
+}
 static void run(const Sample *item,unsigned arg) {
     const Resource *r=source(item->name);
     if (!r) {console("demo: no resource");return;}
@@ -67,8 +71,12 @@ static void run(const Sample *item,unsigned arg) {
     } else {
         int pid=build_demo(r,arg);
         if (pid<0) popup("Нет места для новой программы");
-        else if (same(item->name,"glass")) stage_expect(pid);
+        else if (direct_stage(item)) stage_expect(pid);
     }
+}
+void library_launch(const Sample *item) {
+    if (!same(item->name,"harp") && !direct_stage(item)) open_app(TERM);
+    run(item,item->arg);
 }
 void library_harp(void) {
     if (stage_loading()) {open_app(STAGE);return;}
@@ -112,10 +120,7 @@ void library_key(int code) {
         case KEY_PGDN: choose(min(COUNT(samples)-1,selected+ROWS));break;
         case KEY_HOME: choose(0);break;
         case KEY_END: choose(COUNT(samples)-1);break;
-        case 13:
-            if (!same(item->name,"harp") && !same(item->name,"glass")) open_app(TERM);
-            run(item,item->arg);
-            break;
+        case 13: library_launch(item);break;
         case 'e': library_edit(item->name);break;
         case 'E': library_edit(same(item->name,"harp")?"harmony":item->name);break;
     }
