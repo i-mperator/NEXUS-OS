@@ -47,6 +47,7 @@ You can also point `NEX_ROOT` at an [extracted SDK](docs/getting-started.md#loca
 
 | Try | Inside the guest |
 | --- | --- |
+| [Star Garden](docs/OS.md#star-garden) | Search for `garden`. Click to plant, use <kbd>1</kbd>–<kbd>8</kbd> to light flowers and <kbd>B</kbd> to put them on the desktop. |
 | [Beacons](examples/beacons.nex) | Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, type `bea` and press <kbd>Enter</kbd>. Steer with the arrow keys. |
 | [Vitrazh](examples/glass.nex) | Search for `glass`. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> to duplicate a frame before drawing. |
 | [Pulse](examples/pulse.nex) | With audio available, open Music with <kbd>F8</kbd>, press <kbd>A</kbd> for the album, then <kbd>V</kbd> to put Pulse on the desktop. |

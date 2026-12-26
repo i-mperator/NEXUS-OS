@@ -19,7 +19,7 @@ The serial console is useful on a headless host. Run `bash nexus --demo --serial
 
 ## Star Garden
 
-Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный сад** also lives in the F12 workshop. Click in one of eight columns to plant a flower. Its height follows the click. Keys 1 through 8 light the flowers from left to right. Space switches between the evening and night palettes. R restores the original arrangement.
+Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный сад** also lives in the F12 workshop. Click in one of eight columns to plant a flower. Its height follows the click. Keys 1 through 8 select a flower and light it up. Use Up and Down to change its height. Space switches between the evening and night palettes. R restores the original arrangement.
 
 Press B to put the running scene on the desktop, or search for `garden wallpaper` to start it there. With music on, the eight voices light up different flowers. Saving the desktop settings remembers the built-in scene. Edits to the flower heights last for the current session. Use `demo garden 1985229328` in the guest terminal for a rising row of blooms.
 

@@ -333,7 +333,7 @@ void stage_draw(int x,int y,int w,int h) {
         :same(active->name,"beacons.nex") || same(active->name,"beacons.elf")
         ?"Стрелки   Курс      Пробел   Карта      Enter   Автопилот      R   Сначала"
         :same(active->name,"garden.nex") || same(active->name,"garden.elf")
-        ?"Мышь   Посадить      1–8   Свет      Пробел   Небо      R   Сначала      B   На фон"
+        ?"Мышь   Росток     1–8   Свет     ↑ ↓   Рост     Пробел   Небо     R   Сброс     B   Фон"
         :same(active->name,"pulse.nex") || same(active->name,"pulse.elf")
         ?"Пробел   Сияние      B   На фон      F9   Музыка      R   Сначала"
         :"Tab   Далее    P   Пауза    R   Сначала    Q   Стоп";
