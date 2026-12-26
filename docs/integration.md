@@ -6,11 +6,11 @@ NEXUS OS consumes a named set of files from [NEX](https://github.com/i-mperator/
 
 | NEXUS OS | NEX | Manifest schema | Compatibility identity |
 |---|---|---|---|
-| `0.3.0-dev.0` | `0.3.0-dev.0` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
+| `0.3.0-dev.1` | `0.3.0-dev.1` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
 
-The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `464c27c4f64ded731d479c6150fd70000fe08575d6623867eaaa78667a9ee3f7`. The [CI setup guide](development.md#github-actions-setup) explains access while both repositories are private.
+The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `69ab03f6e268bbd33424c9cc4d8a9e916c2704d1ce954d5743ef10a0fa221217`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
 
-This row refers to a local development pair. It is not a published release. The lock is authoritative for byte-level compatibility. A change to a source file, role or example may invalidate the lock even within the same development version.
+This pair tracks development builds. The lock is authoritative for byte-level compatibility. A change to a source file, role or example may invalidate the lock even within the same development version.
 
 ## Build from a sibling checkout
 

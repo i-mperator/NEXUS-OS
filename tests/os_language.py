@@ -41,9 +41,18 @@ fn test(n:u32)->u32 {
 }''',
 '''fn never()->bool {while true {} return false;}
 fn test(n:u32)->u32 {
+    if true ? false : never() {return 0;}
+    if false ? never() : n>0 {return n+1;}
     if false && never() {return 1;}
     if !false || never() {return n;}
     return 17;
+}''',
+'''const Mask:u32 = 1_024>900 ? 0b1101_0101 : 0xFF_00;
+const Min:i32 = false ? 0 : -2_147_483_648;
+fn test(n:u32)->u32 {
+    let pick:bool=n==0 || n==1 ? n==1 : (n & Mask)==0;
+    let dx:i32=pick ? Min : n==2 ? -7 : i32(n);
+    return (n==5 ? n+1 : pick ? u32(dx) : n^Mask)+(n<8 ? 4 : 20);
 }''',
 '''fn f(x:u32)->bool {return x>=0xf0000000;}
 fn test(n:u32)->u32 {
@@ -107,6 +116,15 @@ fn test(n:u32)->u32 {return break(n);}''',
 
 ]
 bad=[
+ ('fn f()->u32{return 1 ? 2 : 3;}','expected bool'),
+ ('fn f()->u32{return true ? 1 : false;}','choice needs'),
+ ('fn f(x:u32)->i32{return false ? x : -1;}','choice needs'),
+ ('fn f(p:buf)->u32{let q:buf=true ? p : p;return 0;}','choice needs'),
+ ('const N:bool=true ? false : 0; fn f()->bool{return N;}','choice needs'),
+ ('fn f()->u32{return 7/(true ? 1 : 2);}','divisor'),
+ ('fn f()->u32{return 0b1'+'0'*32+';}','outside u32'),
+ *[('fn f()->u32{return '+n+';}','invalid integer literal')
+   for n in ('0b','0b2','0b10_2','0b_01','0b1__1','0x_1','0x0_g','1_','1__0')],
  ('fn f()->u32{return 1/0;}','divisor'),
  ('fn f(n:u32)->u32{return n/(n+1);}','divisor'),
  ('fn f(n:u32)->u32{for i in 0..n {i=0;}return n;}','read-only'),
@@ -139,10 +157,11 @@ bad=[
 def expression(depth):
     if not depth or rng.randrange(6)==0:
         return rng.choice(['n','0','1','0xffffffff',hex(rng.getrandbits(32))])
-    op=rng.choice(['+','-','*','/','%','&','|','^','<<','>>','~','call'])
+    op=rng.choice(['+','-','*','/','%','&','|','^','<<','>>','~','call','choice'])
     a=expression(depth-1)
     if op=='~': return '(~'+a+')'
     b=str(rng.randint(1,131)) if op in ('/','%') else expression(depth-1)
+    if op=='choice': return '((n&'+str(1<<rng.randrange(8))+')==0?'+a+':'+b+')'
     if op=='call': return 'combine('+a+','+b+')'
     return '('+a+op+b+')'
 
@@ -199,13 +218,16 @@ with tempfile.TemporaryDirectory() as tmp:
             g.cmd('off','POWER OFF')
             g.p.wait(timeout=4)
         print(f"PASS native/C/Wasm: {len(values)*len(texts)} inputs, batch {batch+1}, seed {options.seed}",flush=True)
-    path.write_bytes(volume({f'e{i}.nex':s for i,(s,_) in enumerate(bad)}))
-    with Guest(image=image,disk=path,vga='none',ram=16) as g:
-        base=bases(g)
-        for i,(_,expected) in enumerate(bad):
-            g.cmd(f'build e{i}.nex',expected)
-            g.expect(r'EXIT pid=\d+ status=1')
-            assert bases(g)==base
-        g.cmd('off','POWER OFF')
-        g.p.wait(timeout=4)
+    # Each temporary Home has a finite number of file slots.
+    for offset in range(0,len(bad),24):
+        rejected=bad[offset:offset+24]
+        path.write_bytes(volume({f'e{i}.nex':s for i,(s,_) in enumerate(rejected)}))
+        with Guest(image=image,disk=path,vga='none',ram=16) as g:
+            base=bases(g)
+            for i,(_,expected) in enumerate(rejected):
+                g.cmd(f'build e{i}.nex',expected)
+                g.expect(r'EXIT pid=\d+ status=1')
+                assert bases(g)==base
+            g.cmd('off','POWER OFF')
+            g.p.wait(timeout=4)
     print(f'PASS native diagnostics: {len(bad)} rejected programs and all pages recovered')

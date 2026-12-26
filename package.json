@@ -1,6 +1,6 @@
 {
   "name": "nexus-os",
-  "version": "0.3.0-dev.0",
+  "version": "0.3.0-dev.1",
   "private": true,
   "description": "An experimental x86-64 operating system and a guest NEX compiler for QEMU",
   "license": "Apache-2.0",

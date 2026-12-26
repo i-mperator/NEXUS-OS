@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- The guest compiler supports binary literals, digit separators and lazy conditional expressions. The language suite compares native results against the NEX host and checks malformed programs.
 - A content-pinned NEX SDK build with explicit ROM library roles and shared Wasm and guest examples.
 - Checks for SDK integrity, serial reads split across a process ID, delayed Home writes and offline distribution contents.
 - English system, storage, guest compiler and development guides. The portable and ECHO kits include their own instructions, notices and checksums.

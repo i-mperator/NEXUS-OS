@@ -99,18 +99,20 @@ static void lex(void) {
     }
     if (c>='0' && c<='9') {
         int base=10;
-        if (c=='0' && look(index_)=='x') {
-            index_++;base=16;
-            if (digit(look(index_))<0) fail("expected hex digits");
-        } else index_--;
+        if (c=='0' && (look(index_)=='x' || look(index_)=='b'))
+            base=look(index_++)=='x'?16:2;
+        else index_--;
         uint64_t value=0;
         for (;;) {
             int d=digit(look(index_));
-            if (d<0 || d>=base) break;
+            if (d<0 || d>=base) fail("invalid integer literal");
             value=value*base+d;
             if (value>UINT32_MAX) fail("integer outside u32");
             index_++;
+            if (look(index_)=='_') index_++; // Require a digit on the next iteration.
+            else if (digit(look(index_))<0) break;
         }
+        if (alpha(look(index_))) fail("invalid integer literal");
         token=NUMBER;num=value;
         return;
     }
@@ -204,7 +206,9 @@ static int fits(Operand x,Type t) {
 static Type operands(Operand a,Operand b,unsigned op,unsigned at) {
     int shift=op==SHL || op==SHR;
     Type t=a.type==I32 || (!shift && b.type==I32)?I32:INTEGER;
-    if (!fits(a,t) || !fits(b,shift?INTEGER:t)) fail_at("binary operands must be u32 or matching i32",at);
+    if (!fits(a,t) || !fits(b,shift?INTEGER:t))
+        fail_at(op=='?'?"choice needs matching integers or two booleans":
+                        "binary operands must be u32 or matching i32",at);
     return t;
 }
 static int64_t signed_value(unsigned x) {
@@ -536,6 +540,28 @@ static Operand expression(int min_rank) {
         if ((op=='%' || op=='/') && (right.form!=LITERAL || !right.value))
             fail_at("divisor must be a nonzero literal",operator_start);
         x=binary(op,right,t);
+    }
+    if (min_rank==1 && token=='?') {
+        unsigned at=start,branch=0,done=0;
+        if (x.type!=BOOLEAN) fail("expected bool before ?");
+        if (!defining) branch=false_branch(x);
+        lex();
+        Operand yes=expression(1);
+        need(':');
+        if (!defining) {
+            load(yes);
+            emit(0xe9);
+            done=hole();
+            patch(branch,pos);
+        }
+        Operand no=expression(1);
+        Type t=yes.type==BOOLEAN && no.type==BOOLEAN?BOOLEAN:operands(yes,no,'?',at);
+        if (defining) x=(Operand){t,LITERAL,x.value?yes.value:no.value};
+        else {
+            load(no);
+            patch(done,pos);
+            x=reg(t);
+        }
     }
     depth--;
     return x;

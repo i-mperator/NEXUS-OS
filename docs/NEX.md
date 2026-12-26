@@ -13,6 +13,18 @@ run fib.elf 12
 
 The compiler creates `fib.elf`. The first call returns 55. The next command reuses the saved program and returns 144. With no numeric argument, `build fib.nex` only builds the program.
 
+## Select a value
+
+Try the following at the guest prompt. Input `12` has both bits in the mask set. Input `8` has just one.
+
+```text
+write mask.nex fn run(n:u32)->u32 {return (n & 0b0000_1100)==0x0c ? 1 : 0;}
+build mask.nex 12
+run mask.elf 8
+```
+
+The results are `1` and `0`. A single underscore can separate digits in decimal, binary or hexadecimal numbers. The compiler checks both alternatives of `condition ? yes : no`. At runtime it evaluates only the selected alternative. Use a boolean condition and either two booleans or two compatible integers.
+
 ## Import a standard module
 
 Save the following UTF-8 text in Notes as `root.nex`. The program can also be created from the guest prompt with `write root.nex use "@math.nex"; fn run(n:u32)->u32 { return isqrt(n); }`.
