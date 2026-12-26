@@ -78,7 +78,7 @@ The portable kit includes a complete two-file example. On Linux with Python 3, s
 bash nexus --try examples/turn.nex.zip --serial --silent
 ```
 
-Type `build main.nex 6` at the guest prompt. The entry calls `compass.nex`, reads direction constants from ROM and rotates the result to **135°**. Type `off` when finished. You can also [import a project](docs/getting-started.md#open-a-source-project) from the offline NEX Playground.
+Type `build main.nex 6` at the guest prompt. The entry calls `compass.nex`, reads direction constants from ROM and rotates the result to **135°**. Type `off` when finished. You can also [import a project](docs/getting-started.md#open-a-source-project) from the offline NEX Playground. To keep edits, [create a separate Home image and export its sources](docs/OS.md#keep-a-project).
 
 ## Build and test
 

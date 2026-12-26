@@ -18,7 +18,7 @@ Home is the second device. Its size is exactly 1 MiB. [The filesystem header](..
 
 ## Source archives
 
-A `.nex.zip` is a transfer format. The [launcher helper](../tools/trial.py) reads it into memory and passes the files to the same Home volume writer used by the normal disk tools.
+A `.nex.zip` is a transfer format. [The shared reader](../tools/sources.py) validates it in memory. The [launcher](../tools/trial.py) creates a temporary Home, while [the disk tools](../tools/home.py) can create a separate writable image.
 
 | Field | Accepted input |
 |---|---|
@@ -26,6 +26,8 @@ A `.nex.zip` is a transfer format. The [launcher helper](../tools/trial.py) read
 | Names | The [Home rules](../tools/mkhome.py) plus a lowercase `.nex` suffix. Names must be unique ignoring ASCII case. |
 | Content | Each entry must hold 1–8,192 bytes of UTF-8 without NUL. The ZIP reader checks CRCs. |
 | Order | The first entry supplies the launcher's suggested build command. [NEX](https://github.com/i-mperator/NEX/blob/main/docs/cli.md#pack-a-source-project) writes local dependencies in ASCII order after it. |
+
+Home exports set the modification date to 1980-01-01 at midnight, the mode to `0644` and the required ZIP version to 1.0. They contain no extra fields, comments or absolute paths. The NEX reader checks the exact stored representation. Recompressing a ZIP or editing its metadata may prevent it from reopening in NEX.
 
 No archive member can provide a ROM library. Standard modules use `@` names and come from the image. Validation of the container cannot establish whether the program is correct or safe to run.
 

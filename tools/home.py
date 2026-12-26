@@ -3,10 +3,10 @@ import argparse
 from dataclasses import dataclass
 import os
 from pathlib import Path
-import stat
 import struct
 import zlib
 from mkhome import valid_name, volume
+from sources import project_bytes, read_project, read_regular
 
 DISK_SIZE=1<<20
 HEADER=2048
@@ -19,18 +19,6 @@ class Version:
     revision: int
     name: str
     files: dict
-
-
-def read_regular(path,limit):
-    if not stat.S_ISREG(path.lstat().st_mode):
-        raise ValueError(f'{path} is not a regular file')
-    with open(path,'rb',opener=lambda name,flags: os.open(name,flags|os.O_NOFOLLOW|os.O_NONBLOCK)) as f:
-        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
-            raise ValueError(f'{path} is not a regular file')
-        data=f.read(limit+1)
-        if len(data)>limit:
-            raise ValueError(f'{path} exceeds {limit} bytes')
-        return data
 
 
 def filename(raw):
@@ -90,15 +78,18 @@ def versions(path):
     return result
 
 
+def write_new(dest,data):
+    with dest.open('xb') as f:
+        f.write(data)
+
+
 def pack(folder,dest):
     files={}
     for path in sorted(folder.iterdir()):
         if len(files)>=32 or not valid_name(os.fsencode(path.name)):
             raise ValueError(f'invalid name or more than 32 files at {path}')
         files[path.name]=read_regular(path,8192)
-    raw=volume(files)
-    with dest.open('xb') as f:
-        f.write(raw)
+    write_new(dest,volume(files))
     print(f'{len(files)} files packed into {dest}')
 
 
@@ -113,17 +104,34 @@ def unpack(version,dest):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest='operation',required=True)
-    for action in ('list','unpack','pack'):
-        p=sub.add_parser(action)
+    commands={
+        'list':'inspect the available versions and list files',
+        'unpack':'copy the selected version to a new directory',
+        'pack':'create a new Home image from a directory',
+        'from-project':'create a new Home image from a .nex.zip archive',
+        'to-project':'export the named Home sources to a new .nex.zip archive',
+    }
+    for action,help_text in commands.items():
+        p=sub.add_parser(action,help=help_text)
         p.add_argument('source',type=Path)
         if action!='list':
             p.add_argument('destination',type=Path)
-        if action!='pack':
+        if action=='to-project':
+            p.add_argument('names',nargs='+',metavar='NAME',
+                           help='entry file first, then its local imports')
+        if action in ('list','unpack','to-project'):
             p.add_argument('--slot',default='live',choices=['live','A','B','1','2','3','4'])
     args=parser.parse_args()
     try:
         if args.operation=='pack':
             pack(args.source,args.destination)
+            return
+        if args.operation=='from-project':
+            if not args.source.name.endswith('.nex.zip') or args.destination.suffix!='.img':
+                raise ValueError('expected PROJECT.nex.zip NEW.img')
+            sources=read_project(args.source)
+            write_new(args.destination,volume(sources))
+            print(f'{len(sources)} sources in {args.destination}')
             return
         all_versions=versions(args.source)
         chosen=all_versions[args.slot]
@@ -137,6 +145,11 @@ def main():
         if args.operation=='list':
             for name,data in chosen.files.items():
                 print(f'{len(data):>7} B   {name}')
+        elif args.operation=='to-project':
+            if not args.destination.name.endswith('.nex.zip'):
+                raise ValueError('expected a new .nex.zip file')
+            write_new(args.destination,project_bytes(chosen.files,args.names))
+            print(f'{len(args.names)} sources from {chosen.name} r{chosen.revision} in {args.destination}')
         else:
             unpack(chosen,args.destination)
     except (OSError,ValueError) as error:

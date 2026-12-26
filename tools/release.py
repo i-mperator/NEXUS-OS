@@ -66,7 +66,8 @@ def system_kit():
     _, sdk = verify(STAGE, load_lock())
     files = collect([
         'LICENSE', 'THIRD_PARTY.md', 'nex.lock', 'nexus', 'os/assets/FONT-LICENSE.txt',
-        'build/os.img', 'build/home-default.img', 'tools/home.py', 'tools/mkhome.py', 'tools/trial.py',
+        'build/os.img', 'build/home-default.img', 'tools/home.py', 'tools/mkhome.py',
+        'tools/sources.py', 'tools/trial.py',
         'build/Vitrazh.html', 'build/NEXUS-Home.html', 'build/NEXUS-Lake.gif', 'build/home.nxv',
         'ECHO.html', 'examples/dunes.nex', 'examples/harp.nex', 'examples/harmony.nex',
         'examples/perseids.txt', 'examples/glass.nex', 'examples/haven.nex',

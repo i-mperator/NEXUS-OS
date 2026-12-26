@@ -111,6 +111,47 @@ def check_project(command, root, work, sdk):
     print('PASS portable project, guest local and ROM imports, malformed project rejection')
 
 
+def check_home_project(root, work, sdk):
+    tools = ['python3', '-B', root / 'tools/home.py']
+    disk = root / 'local/turn.img'
+    source = root / 'examples/turn.nex.zip'
+    original = source.read_bytes()
+
+    def reject(*args):
+        result = subprocess.run([*tools, *args], cwd=work, capture_output=True, timeout=5)
+        assert result.returncode == 2 and b'Traceback' not in result.stderr, result
+
+    run(work, *tools, 'from-project', source, disk)
+    first = work / 'first.nex.zip'
+    run(work, *tools, 'to-project', disk, first, 'main.nex', 'compass.nex', '--slot', 'A')
+    assert first.read_bytes() == original
+    # Change the project from inside the guest, shut down, then read the live slot.
+    with trial(['bash', root / 'nexus', '--serial', '--silent', '--home', disk.name], work) as session:
+        session.cmd('write half.nex use "main.nex"; fn half(n:u32)->u32{return (turn(n)+90)%360;}',
+                    'saved revision')
+        session.cmd('write keep.nex fn extra()->u32{return 99;}', 'saved revision')
+        session.cmd('write note.txt not part of this project', 'saved revision')
+        session.cmd('build half.nex 6', 'result = 225\n')
+        session.expect(r'EXIT pid=\d+ status=0')
+    before = disk.read_bytes()
+    out = work / 'from home.nex.zip'
+    names = ['half.nex', 'main.nex', 'compass.nex']
+    run(work, *tools, 'to-project', disk, out, *names)
+    with ZipFile(out) as archive:
+        assert archive.namelist() == ['half.nex', 'compass.nex', 'main.nex']
+    result = subprocess.check_output(['node', 'nexc', out, '--run', '6'], cwd=sdk, timeout=8)
+    assert result == b'225\n'
+    reject('from-project', source, disk)
+    reject('to-project', disk, first, *names)
+    assert first.read_bytes() == original == source.read_bytes()
+    invalid = work / 'invalid.nex.zip'
+    for name in ['half.nex', 'missing.nex', 'note.txt', 'half.elf', '../other.nex', '@input.nex']:
+        reject('to-project', disk, invalid, 'half.nex', name)
+        assert not invalid.exists()
+    assert disk.read_bytes() == before
+    print('PASS project to writable Home, guest edit, selected export and SDK execution')
+
+
 def check_trial(root, work, sdk):
     # The caller can be outside the kit and use a filename that would be
     # invalid on Home or in QEMU's comma-separated -drive syntax.
@@ -156,6 +197,8 @@ def check_trial(root, work, sdk):
     assert res.returncode and b'NEXUS trial:' in res.stderr
     assert home.read_bytes() == saved
     print('PASS --try from outside the kit, saved ELF, SDK score, isolated Home and invalid inputs')
+    check_home_project(root, work, sdk)
+    assert home.read_bytes() == saved == template.read_bytes()
 
 
 with TemporaryDirectory() as work:

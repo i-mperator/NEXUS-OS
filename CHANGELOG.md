@@ -6,6 +6,7 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Home project transfers](docs/OS.md#keep-a-project). Create a separate writable disk from a source ZIP and export selected files for NEX Playground or `nexc`, including from a saved slot.
 - Open [NEX source projects](docs/getting-started.md#open-a-source-project) with `--try FILE.nex.zip`. The portable kit includes a two-file demo with a ROM dependency.
 - Notes highlights `match` and the small integer field types used by the guest compiler.
 - [Relay](docs/OS.md#relay), an eight-level NEX puzzle that waits for input between moves. The guest and browser use the same source.

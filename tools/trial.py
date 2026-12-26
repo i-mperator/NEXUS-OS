@@ -1,66 +1,9 @@
 """Open a source, a score or a flat source project on a temporary Linux Home disk."""
-from io import BytesIO
 import os
-import stat
 import sys
-from zipfile import BadZipFile, ZIP_STORED, ZipFile
 
-from mkhome import valid_name, volume
-
-FILE_LIMIT = 8192
-PROJECT_LIMIT = 96 * 1024
-MAX_FILES = 9  # entry plus up to eight imported modules
-
-
-def read_bytes(path, limit):
-    flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
-    fd = os.open(path, flags)
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ValueError('expected a regular file')
-        with os.fdopen(fd, 'rb', closefd=False) as source:
-            data = source.read(limit + 1)
-    finally:
-        os.close(fd)
-    if len(data) > limit:
-        raise ValueError(f'file exceeds {limit} bytes')
-    return data
-
-
-def checked_text(data):
-    if not data or len(data) > FILE_LIMIT or b'\0' in data:
-        raise ValueError('expected 1 to 8192 UTF-8 bytes with no NUL')
-    data.decode('utf-8')
-    return data
-
-
-def read_project(path):
-    # Read stored text directly into Home. Never extract paths or decompress
-    # input on the host. ZipFile checks the local header and CRC on read.
-    raw = read_bytes(path, PROJECT_LIMIT)
-    files = {}
-    seen = set()
-    try:
-        with ZipFile(BytesIO(raw)) as archive:
-            entries = archive.infolist()
-            if not 1 <= len(entries) <= MAX_FILES:
-                raise ValueError('expected 1 to 9 project files')
-            for entry in entries:
-                name = entry.filename
-                if (name != entry.orig_filename or not name.endswith('.nex')
-                        or not valid_name(name.encode()) or name.lower() in seen):
-                    raise ValueError('expected distinct simple .nex names up to 23 characters')
-                if (entry.compress_type != ZIP_STORED or entry.flag_bits & ~0x800
-                        or entry.file_size != entry.compress_size
-                        or not 1 <= entry.file_size <= FILE_LIMIT
-                        or stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG)
-                        or entry.external_attr & 0x10):
-                    raise ValueError('expected uncompressed regular source files up to 8192 bytes')
-                seen.add(name.lower())
-                files[name] = checked_text(archive.read(entry))
-    except (BadZipFile, NotImplementedError, EOFError) as error:
-        raise ValueError('invalid project ZIP') from error
-    return files
+from mkhome import volume
+from sources import checked_text, FILE_LIMIT, read_project, read_regular
 
 
 def boot(path, args):
@@ -70,7 +13,7 @@ def boot(path, args):
         files = read_project(path)
     elif path.endswith(('.nex', '.nxm')):
         name = 'draft.nex' if path.endswith('.nex') else 'draft.nxm'
-        files = {name: checked_text(read_bytes(path, FILE_LIMIT))}
+        files = {name: checked_text(read_regular(path, FILE_LIMIT))}
     else:
         raise ValueError('expected .nex, .nxm or .nex.zip')
     entry = next(iter(files))

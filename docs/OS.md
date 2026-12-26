@@ -57,6 +57,35 @@ bash nexus --home second.img --silent
 
 Use unused names for the directory and second image. The launcher accepts an existing image name in `local/`. You can list an earlier storage slot with `python3 tools/home.py list local/home.img --slot B`. Snapshot slots 1 through 4 can also be inspected when present. Export recovered files to a separate directory before deciding which version to use.
 
+## Keep a project
+
+Use a separate writable image if you want to keep edits after shutdown. The following example starts in the extracted portable kit. The same commands work in a built checkout if you supply your own `.nex.zip`. Choose unused names for the new disk and archive.
+
+```sh
+mkdir -p local
+python3 tools/home.py from-project examples/turn.nex.zip local/turn.img
+bash nexus --home turn.img --serial --silent
+```
+
+At the guest prompt, add a third file. It calls `turn` in `main.nex`, which imports `compass.nex`. Run each line separately and wait for the result `225` before typing `off`.
+
+```text
+write half.nex use "main.nex"; fn half(n:u32)->u32{return (turn(n)+90)%360;}
+build half.nex 6
+off
+```
+
+After QEMU exits, back up the image before working with it on the host. List the files and export the entry followed by all its local imports.
+
+```sh
+python3 tools/home.py list local/turn.img
+python3 tools/home.py to-project local/turn.img edited.nex.zip half.nex main.nex compass.nex
+```
+
+The export includes exactly the named sources. It leaves out `half.elf`, unrelated drafts and ROM libraries. The first file is the entry. To select a stored version, add `--slot A`, `--slot B` or the number of an available snapshot. Omitting `--slot` selects the newest valid Home header.
+
+Open `edited.nex.zip` in [NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md#work-with-several-files) and run it with input `6`. The CLI equivalent is `node nexc edited.nex.zip --run 6` with the compiler and archive in the same directory. The Home tools transfer text without checking imports or types. Use `--check` in the compiler to catch missing files.
+
 ## Troubleshooting
 
 If a file extractor loses execution permissions, use `bash nexus`. If a graphical backend is unavailable, try `--serial --silent`. If a disk is rejected, keep its original bytes, boot a disposable session and inspect a copy with the Home tools. A damaged disk cannot always be recovered.

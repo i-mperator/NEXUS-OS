@@ -42,6 +42,8 @@ The desktop and several applications execute in kernel space. User-mode separati
 | Audio | [Audio device](../os/audio.c), [synthesis](../os/synth.c), [music](../os/music.c) and an SDK-supplied NEX mixer produce stereo output. The host can render the same score using Wasm. |
 | Disks | [ATA](../os/ata.c), [ROM](../os/rom.c), [Home](../os/fs.c) and [snapshot management](../os/vault.c) distinguish read-only system resources from editable files. |
 
+The [source archive reader](../tools/sources.py) is shared by the Linux trial launcher and the powered-off Home tools. Both use the same [volume writer](../tools/mkhome.py). An export reads one verified disk version and only writes the source names selected by the user. Dependency resolution stays in the compilers.
+
 See [formats and limits](formats.md) for storage details. The current desktop has no supported physical-hardware installation, SMP, networking, USB or UEFI boot path.
 
 ## Companion experiments

@@ -70,6 +70,8 @@ Inspect imported programs before building them. A successful host build cannot g
 
 ## Keeping your work
 
+Use [the Home project walkthrough](docs/OS.md#keep-a-project) to turn `examples/turn.nex.zip` into a separate writable disk. Shut down the guest before exporting the entry and its dependencies with `tools/home.py to-project`. Open the resulting `.nex.zip` directly in the offline NEX Playground.
+
 Demo mode discards changes on exit. Run `bash nexus --silent` without `--demo` to use a persistent `local/home.img`. Shut down the guest before copying a disk, switching kits or running the Home tools. Keep a separate backup. Never unpack a new archive over your only writable Home.
 
 This development kit targets the emulated devices selected by the launcher. There is no physical hardware or production isolation guarantee. The interface contains Russian text. Treat imported programs as trusted code.

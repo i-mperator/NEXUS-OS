@@ -67,7 +67,7 @@ jobs:
     env:
       NEX_ROOT: ${{ github.workspace }}/nex
       # Reviewed NEX source for nex.lock. Update both in the same change.
-      NEX_REVISION: "c0b55430ea006f5e4f7f840fa77f7f0fab8458f2173010aa46aa60caf54a40c8"
+      NEX_REVISION: "751acd0ebe7cfb15ec261368a2527135ef39dd24818142b926736c8ed56ed1a5"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
