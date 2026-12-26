@@ -21,7 +21,8 @@ with tempfile.TemporaryDirectory() as tmp:
         time.sleep(1.38)
         g.screenshot('build/os/music.png')
         g.key('esc')
-        g.cmd('build fib.nex 31','result = 1346269')
+        g.cmd('build fib.nex 31','HOME commit=2\n')
+        g.expect('result = 1346269')
         time.sleep(3.2)
         g.key('f8')
         g.key('spc')
@@ -29,10 +30,19 @@ with tempfile.TemporaryDirectory() as tmp:
         g.key('c')
         g.key('ret')
         g.key('equal')
-        g.key('ctrl+s')
-        g.expect('HOME commit=3')
+        # QMP acknowledges key injection before the PS/2 queue is drained.
+        # Wait for the guest to see the tempo edit before sending the chord.
+        for _ in range(10):
+            tempo=g.cmd('music',r'music off  volume 40  bpm (\d+)  underruns \d+')
+            if tempo[1]=='108':
+                break
+            time.sleep(.04)
+        assert tempo[1]=='108', tempo[0]
+        g.key('ctrl+s',hold=90)
+        g.expect('HOME commit=3\n')
+        g.cmd('cat orbit.nxm','01'+'00'*15)
         g.cmd('off','POWER OFF')
-        g.p.wait(timeout=4)
+        assert g.p.wait(timeout=4)==0
     with wave.open(str(wav)) as f:
         assert (f.getframerate(),f.getsampwidth(),f.getnchannels())==(48000,2,2)
         data=array.array('h',f.readframes(f.getnframes()))
