@@ -19,6 +19,7 @@ static const Sample samples[]={
     {"glass","Витраж","Рисунок","Нарисуй четыре кадра для обоев","glass.bin",0,0xee90b7},
     {"harp","Арфа","Дуэт","Играй по цифрам 1–8 или мышью","harp.bin",1,0xffaf74},
     {"beacons","Маяки","Сцена","Зажги три огня над водой","beacons.bin",1,AMBER},
+    {"koi","Пруд кои","Сцена","Волны от капель, рыб и музыки","koi.bin",0,0x68dcd6},
 };
 const Sample *library_sample(unsigned index) {
     return index<COUNT(samples)?&samples[index]:NULL;
@@ -59,7 +60,8 @@ static void choose(int id) {
     first=min(first,max(0,(int)COUNT(samples)-ROWS));
 }
 static bool direct_stage(const Sample *item) {
-    return same(item->name,"glass") || same(item->name,"garden") || same(item->name,"relay");
+    return same(item->name,"glass") || same(item->name,"garden") ||
+           same(item->name,"relay") || same(item->name,"koi");
 }
 static void run(const Sample *item,unsigned arg) {
     const Resource *r=source(item->name);

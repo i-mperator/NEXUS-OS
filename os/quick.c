@@ -10,7 +10,7 @@
  * activation. No lookup, redraw, or keyboard navigation runs a Home file. */
 enum KindOfHit {APP,SAMPLE,HOME,ACTION};
 typedef struct {enum KindOfHit kind;int id,rank;} Hit;
-enum Action {CALCULATE,PULSE,NEXT,PLAY_ALL,DAWN,AURORA,BIRDS,DUNES,BEACONS,GARDEN,POSTCARD};
+enum Action {CALCULATE,PULSE,NEXT,PLAY_ALL,DAWN,AURORA,BIRDS,DUNES,BEACONS,GARDEN,KOI,POSTCARD};
 static const struct {const char *name,*alias,*hint;int icon;} actions[]={
     [CALCULATE]={"Калькулятор","calc","Вычислить выражение на NEX",LIBRARY},
     [PULSE]={"Пульс на фон","pulse wallpaper","Живые обои в такт музыке",MUSIC},
@@ -22,6 +22,7 @@ static const struct {const char *name,*alias,*hint;int icon;} actions[]={
     [DUNES]={"Дюны на фон","dunes wallpaper","Живые обои",STAGE},
     [BEACONS]={"Маяки на фон","beacons wallpaper","Живые обои",STAGE},
     [GARDEN]={"Звёздный сад на фон","garden wallpaper","Цветы в такт музыке",STAGE},
+    [KOI]={"Пруд кои на фон","koi wallpaper","Волны в такт музыке",STAGE},
     [POSTCARD]={"Открытка «Домой»","gift haven postcard подарок","Рисунок с музыкой    ·    90 BPM",FILES},
 };
 static const char *aliases[APP_COUNT]={
@@ -113,6 +114,7 @@ static void action(int id) {
     case DUNES:ambient_start("dunes");break;
     case BEACONS:ambient_start("beacons");break;
     case GARDEN:ambient_start("garden");break;
+    case KOI:ambient_start("koi");break;
     case DAWN:background(0);break;
     case AURORA:background(1);break;
     case NEXT:music_skip(1);return;
@@ -253,7 +255,7 @@ static void draw_item(Hit h,int y,bool active) {
         roundbox(X+25,y+3,46,46,12,0x554886);
         center(X+48,y+6,BODY,INK,"+   -");
         center(X+48,y+25,BODY,INK,"×   ÷");
-    } else if (h.kind==ACTION && (id==PULSE || id==BIRDS || id==DUNES || id==BEACONS || id==GARDEN)) {
+    } else if (h.kind==ACTION && (id==PULSE || id==BIRDS || id==DUNES || id==BEACONS || id==GARDEN || id==KOI)) {
         int left=X+25;
         roundbox(left,y+3,46,46,12,0x263954);
         circle(left+23,y+24,12,AMBER);

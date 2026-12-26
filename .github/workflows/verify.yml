@@ -72,7 +72,7 @@ jobs:
     env:
       NEX_ROOT: ${{ github.workspace }}/nex
       # Reviewed NEX source for nex.lock. Update both in the same change.
-      NEX_REVISION: "b987d4a65f63062aa8e765010ad76bada804ba79d0609f8f9a0f1fd0b38325a4"
+      NEX_REVISION: "9de233c9cceb43c521ed4ba6b1a56dc5a5c63fc55cd61c4d902940803f04d3a4"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,6 +139,9 @@ jobs:
             nexus-os/build/os/garden-desktop.png
             nexus-os/build/os/relay.png
             nexus-os/build/os/relay-solved.png
+            nexus-os/build/os/koi.png
+            nexus-os/build/os/koi-sunset.png
+            nexus-os/build/os/koi-desktop.png
           retention-days: 7
           if-no-files-found: error
       - name: Test extracted distributions

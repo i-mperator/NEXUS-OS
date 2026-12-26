@@ -6,9 +6,9 @@ NEXUS OS consumes a named set of files from [NEX](https://github.com/i-mperator/
 
 | NEXUS OS | NEX | Manifest schema | Compatibility identity |
 |---|---|---|---|
-| `0.3.0-dev.6` | `0.3.0-dev.6` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
+| `0.3.0-dev.7` | `0.3.0-dev.7` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
 
-The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `b987d4a65f63062aa8e765010ad76bada804ba79d0609f8f9a0f1fd0b38325a4`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
+The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `9de233c9cceb43c521ed4ba6b1a56dc5a5c63fc55cd61c4d902940803f04d3a4`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
 
 This pair tracks development builds. The lock is authoritative for byte-level compatibility. A change to a source file, role or example may invalidate the lock even within the same development version.
 
@@ -31,6 +31,8 @@ An extracted `nex-sdk` directory works in place of `../nex`. [tools/sdk.py](../t
 `tests/os_sdk.py` compares each ROM library against the locked bytes. It runs the [shared vectors](https://github.com/i-mperator/NEX/blob/main/fixtures/conformance.json) through host Wasm and native guest execution, including a two-file program and its ROM dependency. The [array suite](../tests/os_arrays.py) compiles the SDK histogram and a packed view with seven storage types. It compares Wasm and native guest output with Python byte encodings. It also checks failed stores on a temporary Home disk.
 
 The guest implementation resolves `@math.nex` from ROM. The integer root of 1,764 is 42.
+
+[Koi Pond](OS.md#koi-pond) uses two `i16` arrays in 4,096 bytes of persistent state. Its [guest test](../tests/os_koi.py) runs the unmodified ROM example in a window and on the desktop. A second copy adds an input-driven wrapper on a disposable disk. The wrapper exports the state through `offer` so the test can compare the saved bytes to Wasm after the same input sequence.
 
 The host and guest support different executable targets. A host Linux raster ELF writes a P6 picture. A guest NEXUS ELF uses the system's loader and ABI. Keep results comparable at the source and data-format boundaries. The guest has additional Home and executable size limits.
 

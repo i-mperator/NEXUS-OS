@@ -29,6 +29,25 @@ Open Ctrl+K, type `garden` and press Enter. The scene named **Звёздный �
 
 Press B to put the running scene on the desktop, or search for `garden wallpaper` to start it there. With music on, the eight voices light up different flowers. Saving the desktop settings remembers the built-in scene. Edits to the flower heights last for the current session. Use `demo garden 1985229328` in the guest terminal for a rising row of blooms.
 
+## Koi Pond
+
+Press Ctrl+K, type `koi` and press Enter. **Пруд кои** also appears in the F12 library. The guest compiles the program in RAM from the copy on the boot image. You can try it even if Home already contains a file called `koi.nex`.
+
+| Action | Control |
+|---|---|
+| Disturb the water | Click and drag, or press 1 through 8 for eight fixed points |
+| Switch between blue water and sunset | Space |
+| Start or stop the rain | Enter |
+| Return to the first frame | R |
+| Pause and resume the scene | P |
+| Send it to the desktop | B |
+| Bring back the Scene window | Ctrl+F12 |
+| Stop the focused scene | Q |
+
+Search for `koi wallpaper` to start directly on the desktop. With music playing, each of the eight voices triggers ripples as its level rises. You can save the built-in wallpaper choice in settings. The current ripples, rain and light settings are temporary.
+
+For a closer look at [the source](https://github.com/i-mperator/NEX/blob/main/examples/koi.nex), select the entry in search and press Ctrl+Enter. In the [offline NEX Playground](https://github.com/i-mperator/NEX/blob/main/docs/playground.md#koi-pond), **Step** advances the same wave calculation one frame at a time.
+
 ## Relay
 
 Press Ctrl+K, type `relay` and press Enter. In the 4 × 4 puzzle, each move flips a row and a column. Their intersection changes once. Light all 16 cells. The four green bars show how many lights are on in each row.

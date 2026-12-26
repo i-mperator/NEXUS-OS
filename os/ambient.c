@@ -20,6 +20,7 @@ typedef struct {
 static const Builtin scenes[]={
     {"pulse","pulse.nex",ROM_SOURCE,0},
     {"garden","garden.nex",ROM_SOURCE,0},
+    {"koi","koi.nex",ROM_SOURCE,0},
     {"flock","flock",ROM_PROGRAM,0},
     {"dunes","dunes.nex",ROM_SOURCE,5},
     {"beacons","beacons.nex",ROM_SOURCE,1},

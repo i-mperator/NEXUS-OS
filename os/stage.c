@@ -334,6 +334,10 @@ void stage_draw(int x,int y,int w,int h) {
         ?"Стрелки   Курс      Пробел   Карта      Enter   Автопилот      R   Сначала"
         :same(active->name,"garden.nex") || same(active->name,"garden.elf")
         ?"Мышь   Росток     1–8   Свет     ↑ ↓   Рост     Пробел   Небо     R   Сброс     B   Фон"
+        :same(active->name,"koi.nex") || same(active->name,"koi.elf")
+        ?"Мышь   Волна    1–8   Капли    Пробел   Свет    Enter   Дождь    R   Сброс    B   Фон"
+        :same(active->name,"relay.nex") || same(active->name,"relay.elf")
+        ?"Стрелки   Курсор    Пробел   Ход    Enter   Подсказка    Ctrl+Z   Отмена    R   Сброс"
         :same(active->name,"pulse.nex") || same(active->name,"pulse.elf")
         ?"Пробел   Сияние      B   На фон      F9   Музыка      R   Сначала"
         :"Tab   Далее    P   Пауза    R   Сначала    Q   Стоп";

@@ -53,6 +53,7 @@ Open the directory containing `nexus` and run `bash nexus --demo`. The kit boots
 | [Beacons](examples/beacons.nex) | Press <kbd>Ctrl</kbd> + <kbd>K</kbd>, type `bea` and press <kbd>Enter</kbd>. Steer with the arrow keys. |
 | [Vitrazh](examples/glass.nex) | Search for `glass`. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> to duplicate a frame before drawing. |
 | [Pulse](examples/pulse.nex) | With audio available, open Music with <kbd>F8</kbd>, press <kbd>A</kbd> for the album, then <kbd>V</kbd> to put Pulse on the desktop. |
+| [Koi Pond](docs/OS.md#koi-pond) | Search for `koi` and drag across the water. Use <kbd>Space</kbd> for sunset, <kbd>Enter</kbd> for rain and <kbd>B</kbd> for live wallpaper. |
 | [Relay](docs/OS.md#relay) | Search for `relay`. Light all 16 cells by switching whole rows and columns. Press <kbd>Enter</kbd> for a hint. |
 | [Source library](docs/OS.md#your-first-session) | Press <kbd>F12</kbd> to browse the built-in programs. In search, use <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to open a matching source file in Notes. |
 

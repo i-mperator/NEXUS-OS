@@ -6,6 +6,8 @@ Changes here describe work on the development branch. Version identifiers and re
 
 ### Added
 
+- [Koi Pond](docs/OS.md#koi-pond) in the F12 library, search and live desktop. The scene uses the locked NEX source and reacts to eight music voices.
+
 - [Fixed-size arrays in packed records](docs/NEX.md#count-bytes-with-an-array) in the guest compiler, including `countof`, checked indexing and editor diagnostics.
 
 - [Home project transfers](docs/OS.md#keep-a-project). Create a separate writable disk from a source ZIP and export selected files for NEX Playground or `nexc`, including from a saved slot.
