@@ -51,7 +51,7 @@ function backdrop() {
 }
 const tracks=songs.map(song=>binary(scorePattern(read('build/sdk/examples/'+song.id+'.nex'),song.bpm)))
 const modules=['build/sdk/core/animation.mjs','build/sdk/core/music.mjs','build/sdk/core/card.mjs','build/sdk/core/surface.mjs','vitrazh/engine.mjs',
-               'vitrazh/sound.mjs','vitrazh/icons.mjs','vitrazh/app.mjs']
+               'build/sdk/core/sound.mjs','vitrazh/icons.mjs','vitrazh/app.mjs']
 const script=[
   'const IMAGE='+binary(art),'const AUDIO='+binary(mixerBytes()),'const TABLE='+binary(oscillatorTable()),
   'const SCORES=['+tracks.join(',')+']',

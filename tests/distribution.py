@@ -1,4 +1,5 @@
 """Check hashes, layout and offline rebuilds with no source checkout beside the kits."""
+from contextlib import contextmanager
 import hashlib
 from pathlib import Path
 import re
@@ -40,7 +41,21 @@ def unpack(name, prefix, parent):
     return root
 
 
-def check_trial(root, work):
+@contextmanager
+def trial(command, work):
+    with subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
+        try:
+            session = SerialSession(process)
+            session.expect('READY', timeout=10)
+            yield session
+            session.cmd('off', 'POWER OFF')
+            assert process.wait(timeout=5) == 0
+        finally:
+            if process.poll() is None:
+                process.kill()
+
+
+def check_trial(root, work, sdk):
     # The caller can be outside the kit and use a filename that would be
     # invalid on Home or in QEMU's comma-separated -drive syntax.
     src = work / 'half moon, copy.nex'
@@ -52,20 +67,22 @@ def check_trial(root, work):
     saved = template.read_bytes()
     home.write_bytes(saved)
     command = ['bash', root / 'nexus', '--serial', '--silent', '--ram', '16', '--try', src.name]
-    with subprocess.Popen(command, cwd=work, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as process:
-        try:
-            session = SerialSession(process)
-            session.expect('READY', timeout=10)
-            session.cmd('ls', r'draft\.nex')
-            session.cmd('build draft.nex 1764', 'result = 42\n')
-            session.expect(r'EXIT pid=\d+ status=0')
-            session.cmd('run draft.elf 1763', 'result = 41\n')
-            session.expect(r'EXIT pid=\d+ status=0')
-            session.cmd('off', 'POWER OFF')
-            assert process.wait(timeout=5) == 0
-        finally:
-            if process.poll() is None:
-                process.kill()
+    with trial(command, work) as session:
+        session.cmd('ls', r'draft\.nex')
+        session.cmd('build draft.nex 1764', 'result = 42\n')
+        session.expect(r'EXIT pid=\d+ status=0')
+        session.cmd('run draft.elf 1763', 'result = 41\n')
+        session.expect(r'EXIT pid=\d+ status=0')
+
+    score = work / 'export, from SDK.nxm'
+    run(sdk, 'node', 'nexc', 'examples/orbit.nex', '-o', score, '113')
+    content = score.read_bytes()
+    assert content.startswith(b'NXM2\n113\n') and len(content) == 537
+    with trial(command[:-1] + [score.name], work) as session:
+        session.cmd('music now', r'track orbit\.nxm')
+        session.cmd('music use draft.nxm', r'MUSIC loaded bpm=113 r1 bars=16 file=draft\.nxm')
+        session.cmd('music now', r'track draft\.nxm  album off')
+    assert score.read_bytes() == content
     assert src.read_bytes() == raw
     assert home.read_bytes() == saved == template.read_bytes()
     assert list(home.parent.iterdir()) == [home]
@@ -81,7 +98,7 @@ def check_trial(root, work):
     res = subprocess.run(command, cwd=work, capture_output=True, timeout=4)
     assert res.returncode and b'NEXUS trial:' in res.stderr
     assert home.read_bytes() == saved
-    print('PASS --try from outside the kit, saved ELF, isolated Home and invalid inputs')
+    print('PASS --try from outside the kit, saved ELF, SDK score, isolated Home and invalid inputs')
 
 
 with TemporaryDirectory() as work:
@@ -109,7 +126,7 @@ with TemporaryDirectory() as work:
         g.cmd('off', 'POWER OFF')
         assert g.p.wait(timeout=4) == 0
     print('PASS portable guest guide, Fibonacci and @math import')
-    check_trial(system, parent)
+    check_trial(system, parent, echo / 'build/sdk')
     assert not (echo / 'os').exists() and not list((echo / 'tests').glob('os_*'))
     run(echo, 'make', '-n', '-j1', 'all')
     run(echo, 'node', 'nexc', 'examples/fib.nex', '-o', 'build/fib.wasm')

@@ -46,4 +46,4 @@ See [formats and limits](formats.md) for storage details. The current desktop ha
 
 ## Companion experiments
 
-The [ECHO experiment](echo.md) in `kernel/` builds its own small system. The desktop ROM consumes a generated ECHO capsule. Studio and Vitrazh use separate offline packers that embed approved SDK code and locally generated assets. The build verifies those boundaries through [SDK checks](../tests/sdk_contract.py), [guest comparison tests](../tests/os_sdk.py) and [distribution tests](../tests/distribution.py).
+The [ECHO experiment](echo.md) in `kernel/` builds its own small system. The desktop ROM consumes a generated ECHO capsule. Studio and Vitrazh use separate offline packers that embed approved SDK code and locally generated assets. Vitrazh and NEX Playground embed the same Web Audio player from the pinned SDK's `core/sound.mjs`. The guest uses its own AC97 driver. The build verifies those boundaries through [SDK checks](../tests/sdk_contract.py), [guest comparison tests](../tests/os_sdk.py) and [distribution tests](../tests/distribution.py).

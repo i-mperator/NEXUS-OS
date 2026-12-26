@@ -21,8 +21,8 @@ while (( $# )); do
             mode=${1#--}
             ;;
         --try)
-            if [[ -n $trial || -z ${2-} || $2 != *.nex ]]; then
-                echo "Use --try FILE.nex once." >&2; exit 2
+            if [[ -n $trial || -z ${2-} || ( $2 != *.nex && $2 != *.nxm ) ]]; then
+                echo "Use --try FILE.nex or --try FILE.nxm once." >&2; exit 2
             fi
             trial=$2
             if [[ $trial != /* ]]; then trial=$caller/$trial; fi
@@ -36,10 +36,10 @@ while (( $# )); do
             shift;;
         --ram) ram="${2:?use --ram 64}"; shift;;
         -h|--help)
-            echo "NEXUS / QEMU    ./nexus [--serial] [--audio | --silent | --record] [--demo | --home FILE.img | --try FILE.nex] [--ram MiB]"
+            echo "NEXUS / QEMU    ./nexus [--serial] [--audio | --silent | --record] [--demo | --home FILE.img | --try FILE] [--ram MiB]"
             echo "F9 toggles music. F10/F11 adjust volume. --record creates a WAV under local/."
             echo "Use --demo for an isolated, temporary home. Power off with off in the terminal."
-            echo "--try FILE.nex opens a RAM-only Home containing draft.nex. Requires Linux and Python 3."
+            echo "--try FILE.nex or FILE.nxm opens a RAM-only Home. Requires Linux and Python 3."
             exit;;
         *) echo "Unknown option: $1" >&2; exit 2;;
     esac

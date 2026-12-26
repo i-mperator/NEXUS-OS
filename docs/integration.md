@@ -8,7 +8,7 @@ NEXUS OS consumes a named set of files from [NEX](https://github.com/i-mperator/
 |---|---|---|---|
 | `0.3.0-dev.2` | `0.3.0-dev.2` | 1 | [nex.lock](../nex.lock) pins the full SHA-256 of `sdk.json`. |
 
-The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `1830543d20b0ac8c6844e799b50bafa0232298202b8edd4f2e3f42b35fe867be`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
+The [verification workflow](../.github/workflows/verify.yml) selects NEX commit `2f324e66e519f99a30888d812ee59ea604f283f7d96d847d21eb820fe8e5bb76`. The [CI setup guide](development.md#github-actions-setup) covers access for public and private checkouts.
 
 This pair tracks development builds. The lock is authoritative for byte-level compatibility. A change to a source file, role or example may invalidate the lock even within the same development version.
 
